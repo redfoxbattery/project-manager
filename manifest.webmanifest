@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Project Manager",
-  "short_name": "Projects",
+  "name": "done",
+  "short_name": "done",
   "description": "Projects, tasks and notes in one place.",
   "start_url": "./",
   "scope": "./",

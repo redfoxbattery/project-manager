@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Project Manager</title>
+<title>done</title>
 <style>
 :root[data-theme=light]{--bg:#fff;--pn:#fafaf8;--fg:#1f2023;--mu:#85857f;--bd:#ecece8;--bd2:#d6d6d0;--hv:#f4f4f1;--sel:#ebebe6;--ln:#2563eb;--mark:#fff1a8;--urg:#fdeaee;--urgH:#fbdfe5;--urgS:#f8d3db}
 :root[data-theme=dark]{--bg:#191919;--pn:#202020;--fg:#e8e6e3;--mu:#8f8d88;--bd:#2c2c2c;--bd2:#404040;--hv:#252525;--sel:#303030;--ln:#7db3ff;--mark:#6b5a00;--urg:#3a2429;--urgH:#43292f;--urgS:#4d2e35}
@@ -30,7 +30,12 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .ban{padding:14px 20px 12px;border-bottom:1px solid var(--bd)}
 .r1,.r2{display:flex;align-items:center;gap:14px}
 .r1{justify-content:space-between;margin-bottom:12px}
-.ttl{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:none}
+.lockup{display:flex;align-items:center;gap:8px;color:var(--fg)}
+.logo{width:26px;height:26px;flex:none}
+.ttl{font-size:24px;font-weight:700;letter-spacing:-.045em;line-height:1}
+.ver{font-size:10.5px;color:var(--mu);opacity:.8;line-height:1.2;letter-spacing:.02em}
+.pill .short{display:none}
 .pill{display:flex;align-items:center;gap:10px;padding:9px 20px;border-radius:24px;color:#fff;font-size:14px;font-weight:600}
 .pill:hover{filter:brightness(1.08)}
 .pill .dot{font-size:16px;line-height:1}
@@ -188,8 +193,13 @@ body.kbn .ban{display:none}
   .ban{padding:10px 12px 8px}
   .r1{margin-bottom:8px}
   .r1{gap:10px}
-  .ttl{font-size:15px;white-space:nowrap;flex:none}
-  .pill{padding:6px 12px;font-size:12px;gap:8px;text-align:left;min-width:0;line-height:1.3}
+  .logo{width:22px;height:22px}
+  .ttl{font-size:21px;white-space:nowrap}
+  .ver{font-size:10px}
+  .pill{padding:5px 11px;font-size:12px;gap:6px;text-align:left;min-width:0;line-height:1.3}
+  .pill.one{white-space:nowrap}
+  .pill .long{display:none}
+  .pill .short{display:inline}
   .r2{flex-wrap:wrap;gap:6px 10px}
   .stat{font-size:12.5px}
   .stat b{font-size:13px;margin-left:4px}
@@ -232,7 +242,7 @@ body.kbn .ban{display:none}
 <div id="app">
   <header class="ban">
     <div class="r1">
-      <span class="ttl" id="ttl"></span>
+      <div class="brand"><div class="lockup"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor"/><path d="M9.5 16.8l4.3 4.3 8.7-9.4" fill="none" stroke="var(--bg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ttl" id="ttl">done</span></div><span class="ver" id="ver"></span></div>
       <button class="pill" id="st" aria-live="polite"></button>
     </div>
     <div class="r2">
@@ -271,7 +281,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.10';
+const VERSION = 'v1.11';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -419,7 +429,7 @@ function payload() {
   };
 }
 function normalize(o) {
-  if (!o || !Array.isArray(o.projects) || !Array.isArray(o.tasks)) throw new Error('This file is not a Project Manager JSON file.');
+  if (!o || !Array.isArray(o.projects) || !Array.isArray(o.tasks)) throw new Error('This file is not a done data file.');
   const projects = o.projects.map(p => ({ id: String(p.id || uid()), parentId: p.parentId ? String(p.parentId) : null, name: String(p.name || 'Untitled'), priority: [0, 1, 2, 3].includes(p.priority) ? p.priority : 0, archived: !!p.archived, collapsed: !!p.collapsed, notes: String(p.notes || ''), u: Number(p.u) || 0 }));
   const ids = new Set(projects.map(p => p.id));
   projects.forEach(p => { if (p.parentId && (!ids.has(p.parentId) || p.parentId === p.id)) p.parentId = null; });
@@ -540,7 +550,7 @@ function setStatus(s) { fileState.status = s; if (s === 'saved') fileState.time 
 function paintStatus() {
   const s = fileState.status, nm = drive.on ? 'Google Drive' : fileState.handle ? fileState.handle.name : 'file';
   const M = {
-    saved: ['#2f7d32', '\u2713', 'Saved to ' + nm + ' at ' + fmt(fileState.time)],
+    saved: ['#2f7d32', '\u2713', 'Saved to ' + nm + ' at ' + fmt(fileState.time), 'Saved at ' + fmt(fileState.time)],
     saving: ['#b26a00', '\u27F3', 'Saving\u2026'],
     unsaved: ['#b26a00', '\u25CF', 'Unsaved changes'],
     nofile: ['#c0332b', '\u26A0', 'No file chosen. ' + CLK + ' to choose where to save'],
@@ -553,7 +563,8 @@ function paintStatus() {
   }[s];
   const b = $('#st');
   b.style.background = M[0];
-  b.replaceChildren(h('span', { class: 'dot' }, M[1]), h('span', {}, M[2]));
+  b.classList.toggle('one', !!M[3]);
+  b.replaceChildren(h('span', { class: 'dot' }, M[1]), M[3] ? h('span', { class: 'long' }, M[2]) : null, M[3] ? h('span', { class: 'short' }, M[3]) : h('span', {}, M[2]));
   b.title = M[2];
   const bar = $('#bar');
   if (drive.on && s === 'reconnect') { bar.replaceChildren(h('span', {}, 'Signed out of Google Drive. Your changes are kept on this device until you sign in.'), h('button', { class: 'btn', onclick: () => reconnect() }, 'Sign in')); bar.hidden = false; }
@@ -1003,8 +1014,8 @@ function render() {
   const np = proj(ui.sel); $('#nHead').textContent = np && np.name ? 'Notes: ' + pathName(np) : 'Notes';
 }
 function renderBanner() {
-  $('#ttl').textContent = 'Project Manager ' + VERSION;
-  document.title = 'Project Manager ' + VERSION;
+  $('#ver').textContent = VERSION;
+  document.title = 'done';
   const ids = activeIds(), u = urgentTasks().length;
   $('#cP').textContent = ids.size;
   $('#cT').textContent = data.tasks.filter(t => !t.done && ids.has(t.projectId)).length;
@@ -1529,7 +1540,7 @@ function openSettings() {
       h('a', { href: '#', onclick: e => { e.preventDefault(); const x = JSON.parse(lsGet('pm_premerge')); const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(x.mine, null, 2)], { type: 'application/json' })), download: 'project-manager-before-merge-' + x.at.slice(0, 10) + '.json' }); document.body.append(a); a.click(); a.remove(); } }, 'download this device\u2019s copy from just before the last combine'), '.') : null,
     h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Choose save location creates a file (or picks one) and saves what is on screen there. If the file already has data you will be asked whether to load it or overwrite it. To open data you already have, use Load JSON file.'),
     h('div', { class: 'fld', style: 'margin-top:12px' }, h('label', {}, 'Google client ID (advanced)'), gid),
-    h('div', { class: 'sub2', style: 'margin-top:14px' }, 'Project Manager ' + VERSION));
+    h('div', { class: 'sub2', style: 'margin-top:14px' }, 'done ' + VERSION));
   modal('Settings', body, [{ id: 'ok', label: 'Close', cls: 'primary' }]);
 }
 

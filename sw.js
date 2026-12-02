@@ -1,4 +1,4 @@
-/* Project Manager service worker: lets the app start offline.
+/* done service worker: lets the app start offline.
    The page itself is always fetched fresh when online (so a new upload shows up straight away)
    and the last copy is used when offline. Google sign-in and Drive requests are never touched. */
 const CACHE = 'pm-shell-v1';
