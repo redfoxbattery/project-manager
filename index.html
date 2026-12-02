@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Manager v1.2</title>
+<style>
+:root[data-theme=light]{--bg:#fff;--pn:#fafaf8;--fg:#1f2023;--mu:#85857f;--bd:#ecece8;--bd2:#d6d6d0;--hv:#f4f4f1;--sel:#ebebe6;--ln:#2563eb;--mark:#fff1a8;--urg:#fdeaee;--urgH:#fbdfe5;--urgS:#f8d3db}
+:root[data-theme=dark]{--bg:#191919;--pn:#202020;--fg:#e8e6e3;--mu:#8f8d88;--bd:#2c2c2c;--bd2:#404040;--hv:#252525;--sel:#303030;--ln:#7db3ff;--mark:#6b5a00;--urg:#3a2429;--urgH:#43292f;--urgS:#4d2e35}
+:root[data-theme=sepia]{--bg:#f6efdf;--pn:#efe6d0;--fg:#433422;--mu:#8a7a62;--bd:#e4d8bb;--bd2:#d2c3a0;--hv:#ede3c9;--sel:#e3d7b8;--ln:#8a4b12;--mark:#f2d16b;--urg:#f3dcd2;--urgH:#efd2c6;--urgS:#ebc8ba}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);cursor:default;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+input,textarea,.ed,.ed *{-webkit-user-select:text;user-select:text}
+input[type=text],input[type=search],.ed{cursor:text}
+button,select,.cb,.arch,.rg .rh,.rg .rl,.pill{cursor:pointer}
+#app{display:flex;flex-direction:column;height:100vh}
+button,input,select{font:inherit;color:var(--fg)}
+button{border:0;background:transparent;padding:0}
+input[type=text],input[type=search],select{background:var(--bg);border:1px solid var(--bd2);border-radius:8px;height:34px;padding:0 10px}
+input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{outline:2px solid var(--ln);outline-offset:1px}
+.gb{height:34px;padding:0 12px;border-radius:8px;color:var(--mu)}
+.gb:hover{background:var(--hv);color:var(--fg)}
+.gb.solid{border:1px solid var(--bd2);color:var(--fg)}
+.ban{padding:14px 20px 12px;border-bottom:1px solid var(--bd)}
+.r1,.r2{display:flex;align-items:center;gap:14px}
+.r1{justify-content:space-between;margin-bottom:12px}
+.ttl{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.pill{display:flex;align-items:center;gap:10px;padding:9px 20px;border-radius:24px;color:#fff;font-size:14px;font-weight:600}
+.pill:hover{filter:brightness(1.08)}
+.pill .dot{font-size:16px;line-height:1}
+.stat{color:var(--mu);font-size:13px;white-space:nowrap}
+.stat b{color:var(--fg);font-weight:600;font-size:14px;margin-left:5px}
+.stat.u b.hot{color:#d03a3a}
+#q{flex:1;min-width:120px;background:var(--pn);border-color:transparent;padding:0 14px}
+#q:focus{border-color:var(--bd2);background:var(--bg)}
+.cog{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:8px;color:var(--mu)}
+.cog:hover{background:var(--hv);color:var(--fg)}
+.cog svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cols{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:var(--w1,300px) 7px var(--w2,420px) 7px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.col{padding:18px 14px 18px 18px;overflow:auto;min-width:0}
+#colN{display:flex;flex-direction:column;overflow:hidden;padding-right:20px}
+.rz{cursor:col-resize;position:relative;touch-action:none}
+.rz::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:1px;background:var(--bd)}
+.rz:hover::after,.rz.on::after{left:2px;width:3px;background:var(--ln);opacity:.55;border-radius:2px}
+.ch{font-size:12px;font-weight:600;color:var(--mu);letter-spacing:.03em;margin:0 0 12px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item{display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:34px;border-radius:8px;position:relative}
+.item:hover{background:var(--hv)}
+.item.sel{background:var(--sel)}
+.item.sel .n{font-weight:600}
+.item .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.item.clk{cursor:pointer}
+.item.done .n{text-decoration:line-through;color:var(--mu)}
+.item.sub{min-height:30px;padding:4px 8px;font-size:13.5px}
+.pl{font-size:11.5px;color:var(--mu);margin-left:8px}
+.mini{font-size:11.5px;color:var(--mu);white-space:nowrap}
+.acts{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:1px;padding-left:10px;border-radius:8px;opacity:0;pointer-events:none}
+.item:hover .acts,.item:focus-within .acts{opacity:1;pointer-events:auto;background:var(--hv)}
+.item.sel:hover .acts,.item.sel:focus-within .acts{background:var(--sel)}
+.item:hover .uflag{visibility:hidden}
+.uflag{color:#d03a3a;display:flex;flex:none}
+.ib.on{color:#d03a3a}
+.ib{height:26px;width:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--mu)}
+.ib:hover{background:var(--sel);color:var(--fg)}
+.grip{width:20px;height:26px;display:flex;align-items:center;justify-content:center;cursor:grab;color:var(--mu)}
+.chev{width:20px;height:26px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--mu);border-radius:6px}
+button.chev:hover{background:var(--sel);color:var(--fg)}
+.chev svg{transition:transform .12s}
+.chev.open svg{transform:rotate(90deg)}
+.ic svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ic svg .f{fill:currentColor;stroke:none}
+.cb{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;flex:none;border:1.6px solid var(--mu);border-radius:5px;background:transparent;display:grid;place-content:center;transition:background .1s,border-color .1s}
+.cb:hover{border-color:var(--fg)}
+.cb:checked{background:var(--fg);border-color:var(--fg)}
+.cb:checked::after{content:"";width:9px;height:5px;border-left:2px solid var(--bg);border-bottom:2px solid var(--bg);transform:rotate(-45deg) translate(1px,-1px)}
+.cb:disabled{opacity:.35;cursor:default}
+.tk+.tk{border-top:1px solid var(--bd)}
+.tk{padding:3px 0;position:relative}
+.subs{margin:0 0 6px 40px}
+.pn{position:relative}
+.pk{margin-left:30px}
+.item.proj{border:1px solid var(--bd);border-radius:12px;margin-bottom:4px}
+.item.proj:hover{border-color:var(--bd2)}
+.item.proj.sel{border-color:var(--bd2)}
+.hb{display:flex;gap:2px;margin:-4px 0 -4px 0}
+.hb .ib{width:24px;height:24px}
+.item.proj.urgRow{background:var(--urg)}
+.item.proj.urgRow:hover{background:var(--urgH)}
+.item.proj.urgRow.sel{background:var(--urgS)}
+.urgRow .n{color:#d03a3a;font-weight:600}
+.urgRow .ic{color:#d03a3a}
+.cnt{font-size:12px;color:var(--mu);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cnt.z{opacity:.45}
+.editing input[type=text]{flex:1;min-width:0;height:30px;border-radius:6px}
+.editing select{height:30px;padding:0 2px;border-radius:6px}
+.add{width:100%;height:34px;margin-top:8px;background:var(--pn);border:1.5px dotted var(--bd2);border-radius:8px;color:var(--mu);font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center}
+.add:hover{background:var(--hv);border-color:var(--mu)}
+.arch{margin:16px 0 4px 8px;color:var(--mu);font-size:12.5px}
+.arch:hover{color:var(--fg)}
+.empty,.sub2{color:var(--mu);font-size:13px}
+.empty{padding:6px 8px}
+.tb{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 10px;align-items:center}
+.tb button{height:28px;min-width:28px;padding:0 9px;border-radius:6px;color:var(--mu);font-size:13px}
+.tb button:hover{background:var(--hv);color:var(--fg)}
+.tb .sp{width:1px;height:16px;background:var(--bd2);margin:0 5px}
+.ed{flex:1;min-height:0;border:1px solid var(--bd);border-radius:10px;padding:14px 16px;overflow:auto;line-height:1.65;background:var(--bg);outline:none}
+.ed:empty::before{content:attr(data-ph);color:var(--mu)}
+.ed h1{font-size:1.5em;margin:.3em 0}
+.ed h2{font-size:1.25em;margin:.3em 0}
+.ed h3{font-size:1.1em;margin:.3em 0}
+.ed div{min-height:1.65em}
+.ed ul,.ed ol{margin:.2em 0;padding-left:1.6em}
+.ed hr{border:0;border-top:1px solid var(--bd2);margin:.6em 0}
+.ed a,.res a{color:var(--ln);text-decoration:underline}
+.hint{font-size:12px;color:var(--mu);margin-top:8px}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+.res,.gate{position:absolute;inset:0;background:var(--bg);overflow:auto;padding:18px 24px;z-index:5}
+.gate{display:flex;align-items:center;justify-content:center;z-index:6}
+.rg{margin-bottom:16px}
+.rg .rh{font-weight:600;padding:4px 8px;border-radius:6px}
+.rg .rl{padding:4px 8px 4px 28px;color:var(--mu);border-radius:6px}
+.rg .rh:hover,.rg .rl:hover{background:var(--hv);color:var(--fg)}
+.dropBefore::before,.dropAfter::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--ln);border-radius:2px;z-index:2}
+.dropBefore::before{top:-2px}
+.dropAfter::after{bottom:-2px}
+.dragging{opacity:.4}
+.dropInto{background:var(--sel);box-shadow:inset 0 0 0 2px var(--ln)}
+.back{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:20}
+.dlg{width:min(520px,92vw);max-height:90vh;overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:20px 22px;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.dlg h3{margin:0 0 14px;font-size:17px;font-weight:600}
+.msg{margin:0 0 4px;line-height:1.5}
+.fld{margin-bottom:12px}
+.fld label{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}
+.fld input[type=text]{width:100%}
+.hd{font-size:12px;font-weight:600;color:var(--mu);border-bottom:1px solid var(--bd);padding-bottom:4px;margin:18px 0 10px}
+.ft{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.line{display:flex;gap:8px;flex-wrap:wrap}
+.rad{display:flex;gap:18px}
+.rad label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.btn{height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--bd2)}
+.btn:hover{background:var(--hv)}
+.btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.danger{background:#c0332b;color:#fff;border-color:#c0332b}
+.lst{border:1px solid var(--bd);border-radius:8px;max-height:48vh;overflow:auto}
+.lst div{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:7px 12px;border-bottom:1px solid var(--bd)}
+.lst div:last-child{border:0}
+.lst span:first-child{color:var(--mu)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30}
+.tst{display:flex;gap:14px;align-items:center;background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:10px}
+.tst button{height:26px;padding:0 10px;border:1px solid currentColor;border-radius:6px;color:var(--bg)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="ban">
+    <div class="r1">
+      <span class="ttl" id="ttl"></span>
+      <button class="pill" id="st" aria-live="polite"></button>
+    </div>
+    <div class="r2">
+      <span class="stat">Projects<b id="cP">0</b></span>
+      <span class="stat">Pending<b id="cT">0</b></span>
+      <span class="stat u">Urgent<b id="cU">0</b></span>
+      <input type="search" id="q" placeholder="Search projects, tasks, notes" aria-label="Search">
+      <button class="gb" id="bClear">Clear tasks</button>
+      <button class="cog" id="bSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+  </header>
+  <main class="cols" id="cols">
+    <section class="col" id="colP"><div class="ch"><span>Projects</span><span class="hb"><button class="ib" id="pSort" title="Sort projects by priority (green, yellow, red, none)" aria-label="Sort projects by priority"></button><button class="ib" id="pExp" title="Expand all sub-projects" aria-label="Expand all sub-projects"></button><button class="ib" id="pCol" title="Hide all sub-projects" aria-label="Hide all sub-projects"></button></span></div><div id="plist"></div></section>
+    <div class="rz" data-i="0" title="Drag to resize. Double-click to reset."></div>
+    <section class="col" id="colT"><div class="ch"><span id="tTitle"></span><span class="hb"><button class="ib" id="tExp" title="Expand all sub-tasks" aria-label="Expand all sub-tasks"></button><button class="ib" id="tCol" title="Hide all sub-tasks" aria-label="Hide all sub-tasks"></button></span></div><div id="tlist"></div></section>
+    <div class="rz" data-i="1" title="Drag to resize. Double-click to reset."></div>
+    <section class="col" id="colN">
+      <div class="ch" id="nHead">Notes</div>
+      <div class="tb" id="tb"></div>
+      <div class="ed" id="ed" contenteditable="true" data-ph="Click to start writing notes" spellcheck="true"></div>
+      <div class="empty" id="nNone" hidden>Select a project to see its notes.</div>
+      <div class="hint" id="nHint">Ctrl+click a link to open it. Notes are saved as Markdown.</div>
+    </section>
+    <div class="res" id="res" hidden></div>
+    <div class="gate" id="gate" hidden></div>
+  </main>
+</div>
+<div id="modalRoot"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+const VERSION = 'v1.5';
+const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
+const DEF_TEMPLATE = 'obsidian://open?vault={vault}&file={note}';
+const hasFS = !!(window.showSaveFilePicker && window.showOpenFilePicker);
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const unesc = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+
+let data = { projects: [], tasks: [] };
+let settings = Object.assign({ vault: 'Obsidian_Vault', template: DEF_TEMPLATE, theme: 'light' }, (() => { try { return JSON.parse(lsGet('pm_settings') || '{}'); } catch (e) { return {}; } })());
+let ui = { sel: 'urgent', edit: null, archOpen: false, noteFor: null };
+let fileState = { handle: null, status: 'nofile', time: null };
+let saveT, noteT, drag = null, saving = false, pend = false;
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e[k] = v;
+    else if (k === 'class') e.className = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  const add = k => {
+    if (k == null || k === false) return;
+    if (Array.isArray(k)) k.forEach(add);
+    else e.append(k.nodeType ? k : document.createTextNode(k));
+  };
+  kids.forEach(add);
+  return e;
+}
+
+const P = {
+  pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  archive: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  grip: '<circle class="f" cx="9" cy="6" r="1.5"/><circle class="f" cx="15" cy="6" r="1.5"/><circle class="f" cx="9" cy="12" r="1.5"/><circle class="f" cx="15" cy="12" r="1.5"/><circle class="f" cx="9" cy="18" r="1.5"/><circle class="f" cx="15" cy="18" r="1.5"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chev: '<path d="m9 18 6-6-6-6"/>',
+  restore: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  expand: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+  collapse: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
+  sort: '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/>'
+};
+function ico(n) { const s = document.createElement('span'); s.className = 'ic'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; return s; }
+function ib(n, title, fn, cls) {
+  return h('button', { class: 'ib ' + (cls || ''), title, 'aria-label': title, onclick: e => { e.stopPropagation(); fn(e); } }, ico(n));
+}
+function chevBtn(open, label, fn) {
+  return h('button', { class: 'chev' + (open ? ' open' : ''), title: label, 'aria-label': label, 'aria-expanded': open ? 'true' : 'false', onclick: e => { e.stopPropagation(); fn(); } }, ico('chev'));
+}
+const spacer = () => h('span', { class: 'chev' });
+
+/* ---------- data helpers ---------- */
+const proj = id => data.projects.find(p => p.id === id);
+const subProjects = id => data.projects.filter(p => p.parentId === id);
+function descProjects(id) { const out = [], st = [id]; while (st.length) { const x = st.pop(); subProjects(x).forEach(c => { out.push(c); st.push(c.id); }); } return out; }
+function pendingIn(p) { const ids = new Set([p.id, ...descProjects(p.id).map(x => x.id)]); return data.tasks.filter(t => !t.done && ids.has(t.projectId)).length; }
+function ancestors(p) { const out = []; let c = p, n = 0; while (c && c.parentId && n++ < 50) { c = proj(c.parentId); if (c) out.push(c); } return out; }
+const pathName = p => ancestors(p).reverse().map(a => a.name).concat(p.name).join(' \u203A ');
+const activeProjects = () => data.projects.filter(p => !p.archived);
+const activeIds = () => new Set(activeProjects().map(p => p.id));
+const tasksOf = pid => data.tasks.filter(t => t.projectId === pid);
+const topTasks = pid => data.tasks.filter(t => t.projectId === pid && !t.parentId);
+const subTasks = id => data.tasks.filter(t => t.parentId === id);
+const taskById = id => data.tasks.find(t => t.id === id);
+function urgentTasks() { const ids = activeIds(); return data.tasks.filter(t => !t.parentId && t.urgent && !t.done && ids.has(t.projectId)); }
+function payload() {
+  const pe = ui.edit && ui.edit.isNew ? ui.edit : null;
+  return {
+    app: 'Project Manager', version: VERSION, savedAt: new Date().toISOString(),
+    projects: data.projects.filter(p => !(pe && pe.type === 'project' && pe.id === p.id)),
+    tasks: data.tasks.filter(t => !(pe && pe.type === 'task' && pe.id === t.id) && !(pe && pe.type === 'project' && pe.id === t.projectId))
+  };
+}
+function normalize(o) {
+  if (!o || !Array.isArray(o.projects) || !Array.isArray(o.tasks)) throw new Error('This file is not a Project Manager JSON file.');
+  const projects = o.projects.map(p => ({ id: String(p.id || uid()), parentId: p.parentId ? String(p.parentId) : null, name: String(p.name || 'Untitled'), priority: [0, 1, 2, 3].includes(p.priority) ? p.priority : 0, archived: !!p.archived, collapsed: !!p.collapsed, notes: String(p.notes || '') }));
+  const ids = new Set(projects.map(p => p.id));
+  projects.forEach(p => { if (p.parentId && (!ids.has(p.parentId) || p.parentId === p.id)) p.parentId = null; });
+  const tasks = o.tasks.filter(t => ids.has(String(t.projectId))).map(t => ({ id: String(t.id || uid()), projectId: String(t.projectId), parentId: t.parentId ? String(t.parentId) : null, text: String(t.text || ''), done: !!t.done, urgent: !!t.urgent, collapsed: !!t.collapsed }));
+  const tmap = new Map(tasks.map(t => [t.id, t]));
+  tasks.forEach(t => { if (t.parentId) { const par = tmap.get(t.parentId); if (!par || par.projectId !== t.projectId || par.parentId) t.parentId = null; } });
+  return { projects, tasks };
+}
+function replaceData(d) {
+  data = d; ui.edit = null;
+  if (ui.sel !== 'urgent' && !proj(ui.sel)) ui.sel = 'urgent';
+  render(); renderNotes();
+}
+
+/* ---------- save status & file handling ---------- */
+const fmt = d => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+function setStatus(s) { fileState.status = s; if (s === 'saved') fileState.time = new Date(); paintStatus(); }
+function paintStatus() {
+  const s = fileState.status, nm = fileState.handle ? fileState.handle.name : 'file';
+  const M = {
+    saved: ['#2f7d32', '\u2713', 'Saved to ' + nm + ' at ' + fmt(fileState.time)],
+    saving: ['#b26a00', '\u27F3', 'Saving\u2026'],
+    unsaved: ['#b26a00', '\u25CF', 'Unsaved changes'],
+    nofile: ['#c0332b', '\u26A0', 'No file chosen. Click to choose where to save'],
+    reconnect: ['#b26a00', '\u26A0', 'Click to reconnect ' + nm],
+    error: ['#c0332b', '\u2715', 'Save failed. Click to retry'],
+    unsupported: ['#c0332b', '\u2715', 'Auto-save needs Chrome or Edge. Click to download a copy']
+  }[s];
+  const b = $('#st');
+  b.style.background = M[0];
+  b.replaceChildren(h('span', { class: 'dot' }, M[1]), h('span', {}, M[2]));
+  b.title = M[2];
+}
+function changed() {
+  lsSet('pm_draft', JSON.stringify(payload()));
+  renderBanner();
+  if (!hasFS) { setStatus('unsupported'); return; }
+  if (!fileState.handle) { setStatus('nofile'); return; }
+  setStatus('unsaved');
+  if (saving) pend = true;
+  clearTimeout(saveT);
+  saveT = setTimeout(save, 600);
+}
+async function save() {
+  if (!fileState.handle) return;
+  clearTimeout(saveT);
+  if (saving) { pend = true; return; }
+  saving = true; setStatus('saving');
+  let ok = true;
+  try {
+    const w = await fileState.handle.createWritable();
+    await w.write(JSON.stringify(payload(), null, 2));
+    await w.close();
+  } catch (e) { ok = false; console.error(e); }
+  saving = false;
+  if (!ok) { setStatus('error'); return; }
+  if (pend) { pend = false; return save(); }
+  setStatus('saved');
+}
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open('pm', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k) { const db = await idb(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+const FTYPES = [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }];
+
+async function setHandle(hd) {
+  fileState.handle = hd;
+  try { await idbSet('handle', hd); } catch (e) { console.warn('Could not remember file handle', e); }
+  refreshFileLabel();
+}
+async function chooseFile() {
+  if (!hasFS) { downloadJson(); return; }
+  let hd;
+  try { hd = await window.showSaveFilePicker({ suggestedName: 'tasks.json', types: FTYPES }); }
+  catch (e) { if (e.name !== 'AbortError') toast('Could not use that file: ' + e.message); return; }
+  try {
+    /* Never overwrite a file that already holds data without asking. */
+    let existing = null;
+    try { existing = await readHandle(hd); }
+    catch (e) {
+      if ((await hd.getFile()).size > 0 && !(await confirmDlg('Overwrite this file?', hd.name + ' has content this app cannot read as project data. Saving here will replace it.', 'Overwrite', true))) return;
+    }
+    const filled = existing && (existing.projects.length || existing.tasks.length);
+    const screenHas = data.projects.length || data.tasks.length;
+    let act = 'over';
+    if (filled && !screenHas) act = 'load';
+    else if (filled) {
+      act = await modal('This file already has data', h('p', { class: 'msg' }, hd.name + ' contains ' + plural(existing.projects.length, 'project') + ' and ' + plural(existing.tasks.length, 'task') + '. Load it to work on it, or overwrite it with what is on screen now.'),
+        [{ id: null, label: 'Cancel' }, { id: 'over', label: 'Overwrite with screen data', cls: 'danger' }, { id: 'load', label: 'Load this file', cls: 'primary' }]);
+      if (!act) return;
+    }
+    await setHandle(hd); hideGate();
+    if (act === 'load') { replaceData(existing); setStatus('saved'); }
+    else await save();
+  } catch (e) { toast('Could not use that file: ' + e.message); }
+}
+/* Header pill with no file yet: say what each choice does before touching any file. */
+async function fileChoice() {
+  const r = await modal('Where is your data?', h('p', { class: 'msg' }, 'Open a JSON file you already have, or create a new one. A new file starts with what is on screen now.'),
+    [{ id: null, label: 'Cancel' }, { id: 'new', label: 'Create new file' }, { id: 'open', label: 'Open existing file', cls: 'primary' }]);
+  if (r === 'open') loadJson(); else if (r === 'new') chooseFile();
+}
+async function readHandle(hd) {
+  const file = await hd.getFile();
+  const text = await file.text();
+  if (!text.trim()) return null;
+  return normalize(JSON.parse(text));
+}
+async function loadFromHandle(hd) {
+  try {
+    const d = await readHandle(hd);
+    if (d) replaceData(d); else { renderBanner(); }
+    setStatus('saved');
+    if (!d) await save();
+  } catch (e) { console.error(e); setStatus('error'); toast('Could not read ' + hd.name + ': ' + e.message); }
+}
+async function loadJson() {
+  if (!hasFS) {
+    const inp = h('input', { type: 'file', accept: '.json,application/json' });
+    inp.onchange = async () => {
+      try {
+        const d = normalize(JSON.parse(await inp.files[0].text()));
+        if (data.projects.length && !(await confirmDlg('Load this file?', 'The data currently on screen will be replaced.', 'Load'))) return;
+        replaceData(d); changed();
+      } catch (e) { toast('Could not load file: ' + e.message); }
+    };
+    inp.click(); return;
+  }
+  try {
+    const [hd] = await window.showOpenFilePicker({ types: FTYPES, multiple: false });
+    const d = normalize(JSON.parse(await (await hd.getFile()).text()));
+    if (data.projects.length && !(await confirmDlg('Load this file?', 'The data currently on screen will be replaced. Changes will be saved back to ' + hd.name + '.', 'Load'))) return;
+    const perm = await hd.requestPermission({ mode: 'readwrite' });
+    replaceData(d);
+    if (perm === 'granted') { await setHandle(hd); hideGate(); setStatus('saved'); }
+    else { toast('Loaded, but write access was not granted, so changes will not auto-save.'); changed(); }
+  } catch (e) { if (e.name !== 'AbortError') toast('Could not load file: ' + e.message); }
+}
+function downloadJson() {
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(payload(), null, 2)], { type: 'application/json' })), download: 'tasks.json' });
+  document.body.append(a); a.click(); a.remove();
+}
+async function reconnect() {
+  const hd = fileState.handle;
+  try {
+    const p = await hd.requestPermission({ mode: 'readwrite' });
+    if (p === 'granted') { hideGate(); await loadFromHandle(hd); }
+  } catch (e) { toast('Could not reconnect: ' + e.message); }
+}
+function showGate() {
+  const g = $('#gate'); const nm = fileState.handle ? fileState.handle.name : 'your file';
+  g.replaceChildren(h('div', { class: 'dlg' },
+    h('h3', {}, 'Reconnect to ' + nm),
+    h('p', { class: 'msg' }, 'Your browser needs your OK before it can read and write ' + nm + ' again.'),
+    h('div', { class: 'ft' },
+      h('button', { class: 'btn', onclick: workWithout }, 'Work without a file'),
+      h('button', { class: 'btn', onclick: chooseFile }, 'Choose another file'),
+      h('button', { class: 'btn primary', onclick: reconnect }, 'Reconnect'))));
+  g.hidden = false;
+}
+function hideGate() { $('#gate').hidden = true; }
+function workWithout() {
+  fileState.handle = null; hideGate();
+  loadDraft(); setStatus('nofile'); refreshFileLabel();
+}
+function loadDraft() {
+  try { const d = JSON.parse(lsGet('pm_draft') || 'null'); if (d) replaceData(normalize(d)); } catch (e) { }
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  renderBanner(); renderProjects(); renderTasks();
+  const np = proj(ui.sel); $('#nHead').textContent = np && np.name ? 'Notes: ' + pathName(np) : 'Notes';
+}
+function renderBanner() {
+  $('#ttl').textContent = 'Project Manager ' + VERSION;
+  document.title = 'Project Manager ' + VERSION;
+  const ids = activeIds(), u = urgentTasks().length;
+  $('#cP').textContent = ids.size;
+  $('#cT').textContent = data.tasks.filter(t => !t.done && ids.has(t.projectId)).length;
+  $('#cU').textContent = u;
+  $('#cU').classList.toggle('hot', u > 0);
+}
+function addBtn(label, fn) { return h('button', { class: 'add', 'aria-label': label, title: label, onclick: fn }, '+'); }
+function focusEdit(keep) { const f = document.querySelector('.editing input[type=text]'); if (f) { f.focus(); if (keep) { const n = f.value.length; f.setSelectionRange(n, n); } else f.select(); } }
+
+/* projects */
+function renderProjects() {
+  const box = $('#plist'); box.replaceChildren();
+  const u = urgentTasks().length;
+  box.append(h('div', { class: 'item proj clk urgRow' + (ui.sel === 'urgent' ? ' sel' : ''), onclick: () => select('urgent') },
+    spacer(), ico('flag'), h('span', { class: 'n' }, 'Urgent tasks'), h('span', { class: 'cnt' }, u)));
+  const roots = data.projects.filter(p => !p.archived && (!p.parentId || !proj(p.parentId) || proj(p.parentId).archived));
+  roots.forEach(p => box.append(projNode(p, false)));
+  box.append(addBtn('Add project', () => addProject(null)));
+  const arch = data.projects.filter(p => p.archived);
+  if (arch.length) {
+    box.append(h('div', { class: 'arch', onclick: () => { ui.archOpen = !ui.archOpen; renderProjects(); } }, (ui.archOpen ? '\u25BE' : '\u25B8') + ' Archived (' + arch.length + ')'));
+    if (ui.archOpen) arch.filter(p => !p.parentId || !proj(p.parentId) || !proj(p.parentId).archived).forEach(p => box.append(projNode(p, true)));
+  }
+}
+function projNode(p, archived) {
+  const node = h('div', { class: 'pn' });
+  const kids = data.projects.filter(c => c.parentId === p.id && !!c.archived === archived);
+  node.append(projRow(p, archived, kids.length));
+  if (kids.length && !p.collapsed) node.append(h('div', { class: 'pk' }, kids.map(c => projNode(c, archived))));
+  if (!archived) dnd(node, 'project', p.id);
+  return node;
+}
+function projRow(p, archived, nKids) {
+  if (ui.edit && ui.edit.type === 'project' && ui.edit.id === p.id) return projEditRow(p);
+  const lead = nKids ? chevBtn(!p.collapsed, p.collapsed ? 'Show sub-projects' : 'Hide sub-projects', () => { p.collapsed = !p.collapsed; changed(); render(); }) : spacer();
+  const pend = pendingIn(p);
+  return h('div', { class: 'item proj clk' + (ui.sel === p.id ? ' sel' : ''), onclick: () => select(p.id), ondblclick: archived ? null : dbl(() => startEdit({ type: 'project', id: p.id, isNew: false })) },
+    lead, h('span', {}, PRI[p.priority]), h('span', { class: 'n' }, p.name),
+    h('span', { class: 'cnt' + (pend ? '' : ' z'), title: plural(pend, 'pending task') + (descProjects(p.id).length ? ' (including sub-projects)' : '') }, pend),
+    h('span', { class: 'acts' },
+      archived ? [ib('restore', 'Restore', () => restoreProject(p)), ib('trash', 'Delete', () => delProject(p))]
+        : [ib('plus', 'Add sub-project', () => addProject(p.id)),
+        ib('pencil', 'Edit', () => startEdit({ type: 'project', id: p.id, isNew: false })),
+        ib('archive', 'Archive', () => archiveProject(p)),
+        ib('trash', 'Delete', () => delProject(p)),
+        h('span', { class: 'grip', title: 'Drag to reorder', 'data-grip': '1' }, ico('grip'))]));
+}
+function projEditRow(p) {
+  const isNew = ui.edit.isNew;
+  const inp = h('input', { type: 'text', value: p.name, placeholder: p.parentId ? 'Sub-project name' : 'Project name', 'aria-label': 'Project name' });
+  const sel = h('select', { title: 'Priority', 'aria-label': 'Priority' }, PRI.map((e, i) => h('option', { value: i }, e)));
+  sel.value = String(p.priority);
+  ui.edit.read = () => ({ text: inp.value, priority: +sel.value });
+  const commit = () => {
+    if (!inp.value.trim() && !isNew) { toast('A project needs a name.'); return; }
+    finishEdit();
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') { e.preventDefault(); finishEdit(); } };
+  sel.onkeydown = inp.onkeydown;
+  return h('div', { class: 'item proj editing' }, spacer(), sel, inp, ib('check', 'Save', commit), ib('x', 'Discard changes', cancelEdit));
+}
+
+/* tasks */
+function renderTasks() {
+  const box = $('#tlist'), head = $('#tTitle'); box.replaceChildren();
+  if (ui.sel === 'urgent') {
+    head.textContent = 'Urgent tasks';
+    const L = urgentTasks();
+    if (!L.length) box.append(h('div', { class: 'empty' }, 'No urgent tasks. Flag a task to see it here.'));
+    L.forEach(t => box.append(taskBlock(t, true)));
+    return;
+  }
+  const p = proj(ui.sel);
+  if (!p) { ui.sel = 'urgent'; renderTasks(); return; }
+  head.textContent = 'Tasks: ' + pathName(p);
+  const L = topTasks(p.id);
+  if (!L.length) box.append(h('div', { class: 'empty' }, 'No tasks yet.'));
+  L.forEach(t => box.append(taskBlock(t, false)));
+  box.append(addBtn('Add task', addTask));
+}
+function taskBlock(t, inUrgent) {
+  const subs = subTasks(t.id);
+  const block = h('div', { class: 'tk' });
+  block.append(taskItem(t, inUrgent, false, subs));
+  if (subs.length && !t.collapsed) block.append(h('div', { class: 'subs' }, subs.map(s => taskItem(s, inUrgent, true, []))));
+  if (!inUrgent) dnd(block, 'task', t.id);
+  return block;
+}
+function taskItem(t, inUrgent, isSub, subs) {
+  if (ui.edit && ui.edit.type === 'task' && ui.edit.id === t.id) return taskEditRow(t, isSub);
+  const cb = h('input', { type: 'checkbox', class: 'cb', 'aria-label': 'Mark done', onchange: () => toggle(t) });
+  cb.checked = t.done;
+  const p = proj(t.projectId);
+  const doneN = subs.filter(s => s.done).length;
+  const lead = (!isSub && subs.length) ? chevBtn(!t.collapsed, t.collapsed ? 'Show sub-tasks' : 'Hide sub-tasks', () => { t.collapsed = !t.collapsed; changed(); render(); }) : spacer();
+  const row = h('div', { class: 'item' + (t.done ? ' done' : '') + (isSub ? ' sub' : ''), ondblclick: dbl(() => startEdit({ type: 'task', id: t.id, isNew: false })) },
+    lead, cb,
+    h('span', { class: 'n' }, t.text, inUrgent && !isSub && p ? h('span', { class: 'pl' }, pathName(p)) : null),
+    subs.length ? h('span', { class: 'mini' }, doneN + '/' + subs.length) : null,
+    (!isSub && t.urgent) ? h('span', { class: 'uflag', 'aria-label': 'Urgent' }, ico('flag')) : null,
+    h('span', { class: 'acts' },
+      isSub ? null : ib('plus', 'Add sub-task', () => addSubTask(t)),
+      isSub ? null : ib('flag', t.urgent ? 'Remove urgent flag' : 'Flag as urgent', () => { t.urgent = !t.urgent; changed(); render(); }, t.urgent ? 'on' : ''),
+      ib('pencil', 'Edit', () => startEdit({ type: 'task', id: t.id, isNew: false })),
+      ib('trash', 'Delete', () => delTask(t)),
+      inUrgent ? null : h('span', { class: 'grip', title: 'Drag to reorder', 'data-grip': '1' }, ico('grip'))));
+  if (isSub && !inUrgent) dnd(row, 'task', t.id);
+  return row;
+}
+function taskEditRow(t, isSub) {
+  const isNew = ui.edit.isNew;
+  const inp = h('input', { type: 'text', value: t.text, placeholder: isSub ? 'New sub-task' : 'New task', 'aria-label': 'Task' });
+  ui.edit.read = () => ({ text: inp.value });
+  const commit = more => {
+    const had = !!inp.value.trim();
+    finishEdit();
+    if (more && isNew && had) { if (isSub) addSubTask(taskById(t.parentId)); else addTask(); }
+  };
+  inp.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finishEdit(); }
+    else if (e.key === 'Tab') { e.preventDefault(); t.text = inp.value; if (e.shiftKey) outdentTask(t); else indentTask(t); }
+  };
+  return h('div', { class: 'item editing' + (isSub ? ' sub' : '') }, spacer(), h('input', { type: 'checkbox', class: 'cb', disabled: true, 'aria-hidden': 'true' }), inp, ib('check', 'Save', () => commit(false)), ib('x', 'Discard changes', cancelEdit));
+}
+
+/* ---------- editing state ---------- */
+function removeProject(p) { data.projects = data.projects.filter(x => x !== p); }
+function removeTask(t) { data.tasks = data.tasks.filter(x => x !== t); }
+/* Leaving an edit by Esc, clicking elsewhere or starting another action saves it.
+   Only the x button discards. A new item left empty is removed. */
+function flushEdit() {
+  const e = ui.edit; if (!e) return false;
+  const prevSel = ui.sel;
+  const it = e.type === 'project' ? proj(e.id) : taskById(e.id);
+  const v = e.read ? e.read() : null;
+  ui.edit = null;
+  if (!it) return false;
+  const txt = v ? v.text.trim() : '';
+  let dirty = false;
+  if (!txt) {
+    if (e.isNew) {
+      if (e.type === 'project') { removeProject(it); ui.sel = e.prevSel || 'urgent'; } else removeTask(it);
+      dirty = true;
+    }
+  } else if (e.type === 'project') {
+    if (it.name !== txt || it.priority !== v.priority || e.isNew) { it.name = txt; it.priority = v.priority; dirty = true; }
+  } else if (it.text !== txt || e.isNew) { it.text = txt; dirty = true; }
+  if (dirty) changed();
+  return ui.sel !== prevSel;
+}
+function finishEdit() { const ch = flushEdit(); render(); if (ch) renderNotes(); }
+function dropEdit() { flushEdit(); }
+function discardEdit() {
+  const e = ui.edit; if (!e) return;
+  if (e.isNew) { if (e.type === 'project') { const p = proj(e.id); if (p) removeProject(p); } else { const t = taskById(e.id); if (t) removeTask(t); } }
+  ui.edit = null;
+}
+function cancelEdit() {
+  const e = ui.edit; if (!e) return;
+  const wasNewProject = e.isNew && e.type === 'project';
+  discardEdit();
+  if (wasNewProject) { ui.sel = e.prevSel || 'urgent'; render(); renderNotes(); } else render();
+}
+/* double-click helper: ignores clicks on buttons and inputs inside the row */
+function dbl(fn) { return e => { if (e.target.closest('button,input,select,.acts')) return; fn(); }; }
+document.addEventListener('pointerdown', e => {
+  if (!ui.edit || (e.target.closest && e.target.closest('.editing'))) return;
+  const ch = flushEdit();
+  if (ch) renderNotes();
+  document.addEventListener('pointerup', () => setTimeout(() => { if (!ui.edit) render(); }, 0), { once: true });
+}, true);
+function startEdit(e) { dropEdit(); ui.edit = e; render(); focusEdit(); }
+function addProject(parentId) {
+  syncNotes(); dropEdit();
+  const par = parentId ? proj(parentId) : null;
+  if (par && par.collapsed) par.collapsed = false;
+  const p = { id: uid(), parentId: par ? par.id : null, name: '', priority: 0, archived: false, collapsed: false, notes: '' };
+  data.projects.push(p);
+  const prevSel = ui.sel;
+  ui.sel = p.id; ui.edit = { type: 'project', id: p.id, isNew: true, prevSel };
+  render(); renderNotes(); focusEdit();
+}
+function addTask() {
+  if (ui.sel === 'urgent') return;
+  dropEdit();
+  const t = { id: uid(), projectId: ui.sel, parentId: null, text: '', done: false, urgent: false, collapsed: false };
+  data.tasks.push(t);
+  ui.edit = { type: 'task', id: t.id, isNew: true };
+  render(); focusEdit();
+}
+function addSubTask(par) {
+  if (!par) return;
+  dropEdit(); par.collapsed = false;
+  const t = { id: uid(), projectId: par.projectId, parentId: par.id, text: '', done: false, urgent: false, collapsed: false };
+  data.tasks.push(t);
+  ui.edit = { type: 'task', id: t.id, isNew: true };
+  render(); focusEdit();
+}
+function afterReparent(t) { ui.edit = { type: 'task', id: t.id, isNew: !!(ui.edit && ui.edit.isNew) }; changed(); render(); focusEdit(true); }
+function indentTask(t) {
+  if (t.parentId) return;
+  if (ui.sel === 'urgent') { toast('Open the project to change task levels.'); return; }
+  if (subTasks(t.id).length) { toast('This task has sub-tasks. Sub-tasks go one level deep.'); return; }
+  const sibs = topTasks(t.projectId), i = sibs.indexOf(t), prev = i > 0 ? sibs[i - 1] : null;
+  if (!prev) { toast('There is no task above to nest this under.'); return; }
+  t.parentId = prev.id; prev.collapsed = false;
+  const mine = data.tasks.indexOf(t); let last = mine;
+  data.tasks.forEach((x, k) => { if (x !== t && x.parentId === prev.id && k > last) last = k; });
+  if (last > mine) { data.tasks.splice(mine, 1); data.tasks.splice(last, 0, t); }
+  afterReparent(t);
+}
+function outdentTask(t) {
+  if (!t.parentId) return;
+  const par = taskById(t.parentId); t.parentId = null;
+  if (par) { data.tasks.splice(data.tasks.indexOf(t), 1); data.tasks.splice(data.tasks.indexOf(par) + 1, 0, t); }
+  afterReparent(t);
+}
+const PRI_RANK = { 1: 0, 2: 1, 3: 2, 0: 3 };
+function sortProjects() {
+  flushEdit();
+  const groups = new Map();
+  data.projects.forEach((p, i) => { const k = p.parentId || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); });
+  const out = data.projects.slice();
+  groups.forEach(idx => {
+    const sorted = idx.map(i => data.projects[i]).sort((a, b) => PRI_RANK[a.priority] - PRI_RANK[b.priority]);
+    idx.forEach((gi, k) => { out[gi] = sorted[k]; });
+  });
+  data.projects = out;
+  changed(); render();
+  toast('Projects sorted by priority: green, yellow, red, then none.');
+}
+function setAllProjects(collapsed) { data.projects.forEach(p => { if (subProjects(p.id).length) p.collapsed = collapsed; }); changed(); render(); }
+function setAllTasks(collapsed) {
+  const list = ui.sel === 'urgent' ? urgentTasks() : topTasks(ui.sel);
+  list.forEach(t => { if (subTasks(t.id).length) t.collapsed = collapsed; });
+  changed(); render();
+}
+function select(id) {
+  syncNotes();
+  if (ui.edit && !(ui.edit.type === 'project' && ui.edit.id === id)) dropEdit();
+  ui.sel = id;
+  const p = proj(id);
+  if (p) { if (p.archived) ui.archOpen = true; let ch = false; ancestors(p).forEach(a => { if (a.collapsed) { a.collapsed = false; ch = true; } }); if (ch) changed(); }
+  render(); renderNotes();
+}
+function toggle(t) { t.done = !t.done; changed(); render(); }
+
+/* ---------- drag and drop ---------- */
+function clearDrop() { document.querySelectorAll('.dropBefore,.dropAfter,.dropInto').forEach(e => e.classList.remove('dropBefore', 'dropAfter', 'dropInto')); }
+const rowOf = el => el.classList.contains('item') ? el : el.querySelector(':scope > .item');
+/* Where on the target row the pointer is decides the drop: top edge = before, bottom edge = after,
+   middle = nest inside. Sub-tasks cannot hold anything, so they only take before / after. */
+function zoneAt(kind, tgtId, y, r) {
+  const f = (y - r.top) / r.height;
+  const t = kind === 'task' ? taskById(tgtId) : null;
+  if (t && t.parentId) return f < .5 ? 'before' : 'after';
+  return f < .28 ? 'before' : f > .72 ? 'after' : 'into';
+}
+function dropPlan(kind, src, tgt, zone) {
+  if (kind === 'project') {
+    const s = proj(src), t = proj(tgt);
+    if (!s || !t || s === t || s.archived || t.archived) return null;
+    if (descProjects(s.id).includes(t)) return null;
+    return { parent: zone === 'into' ? t.id : (t.parentId || null) };
+  }
+  const s = taskById(src), t = taskById(tgt);
+  if (!s || !t || s === t || s.projectId !== t.projectId) return null;
+  const hasSubs = subTasks(s.id).length > 0;
+  if (zone === 'into') return (t.parentId || hasSubs) ? null : { parent: t.id };
+  const par = t.parentId || null;
+  return (par && hasSubs) ? null : { parent: par };
+}
+function dnd(el, kind, id) {
+  const grip = el.querySelector('[data-grip]'); if (!grip) return;
+  grip.addEventListener('mousedown', () => { el.draggable = true; });
+  grip.addEventListener('mouseup', () => { el.draggable = false; });
+  el.addEventListener('dragstart', e => { e.stopPropagation(); drag = { kind, id }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); el.classList.add('dragging'); });
+  el.addEventListener('dragend', e => { e.stopPropagation(); el.draggable = false; el.classList.remove('dragging'); clearDrop(); drag = null; });
+  const hit = e => {
+    if (!drag || drag.kind !== kind || drag.id === id) return null;
+    const row = rowOf(el), r = row.getBoundingClientRect();
+    if (e.clientY < r.top || e.clientY > r.bottom) return null;
+    const zone = zoneAt(kind, id, e.clientY, r);
+    return dropPlan(kind, drag.id, id, zone) ? { row, zone } : null;
+  };
+  el.addEventListener('dragover', e => {
+    const x = hit(e); if (!x) return;
+    e.preventDefault(); e.stopPropagation(); clearDrop();
+    x.row.classList.add(x.zone === 'into' ? 'dropInto' : x.zone === 'before' ? 'dropBefore' : 'dropAfter');
+  });
+  el.addEventListener('drop', e => {
+    const x = hit(e); if (!x) return;
+    e.preventDefault(); e.stopPropagation();
+    const src = drag.id; clearDrop(); drag = null;
+    moveItem(kind, src, id, x.zone);
+  });
+}
+function moveItem(kind, src, tgt, zone) {
+  const plan = dropPlan(kind, src, tgt, zone); if (!plan) return;
+  const arr = kind === 'project' ? data.projects : data.tasks;
+  const item = arr.find(x => x.id === src), tg = arr.find(x => x.id === tgt);
+  arr.splice(arr.indexOf(item), 1);
+  if (zone === 'into') arr.push(item);
+  else { let j = arr.indexOf(tg); if (zone === 'after') j++; arr.splice(j, 0, item); }
+  item.parentId = plan.parent;
+  if (zone === 'into') tg.collapsed = false;
+  changed(); render();
+}
+
+/* ---------- dialogs ---------- */
+function modal(title, body, actions) {
+  return new Promise(res => {
+    const root = $('#modalRoot');
+    const back = h('div', { class: 'back' });
+    let primary = null;
+    const btns = actions.map(a => { const b = h('button', { class: 'btn ' + (a.cls || ''), onclick: () => done(a.id) }, a.label); if (a.cls === 'primary' || a.cls === 'danger') primary = b; return b; });
+    const dlg = h('div', { class: 'dlg', role: 'dialog', 'aria-label': title }, h('h3', {}, title), body, h('div', { class: 'ft' }, btns));
+    const kd = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+    function done(v) { back.remove(); document.removeEventListener('keydown', kd, true); res(v); }
+    dlg.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text' && primary) { e.preventDefault(); primary.click(); } });
+    back.append(dlg);
+    back.addEventListener('mousedown', e => { if (e.target === back) done(null); });
+    document.addEventListener('keydown', kd, true);
+    root.append(back);
+    const f = dlg.querySelector('input[type=text]') || primary || btns[btns.length - 1];
+    if (f) f.focus();
+  });
+}
+async function confirmDlg(title, msg, okLabel, danger) {
+  return (await modal(title, h('p', { class: 'msg' }, msg), [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: okLabel, cls: danger ? 'danger' : 'primary' }])) === 'ok';
+}
+let toastT;
+function toast(msg, actLabel, act) {
+  clearTimeout(toastT);
+  $('#toast').replaceChildren(h('div', { class: 'tst' }, h('span', {}, msg), actLabel ? h('button', { onclick: () => { $('#toast').replaceChildren(); act(); } }, actLabel) : null));
+  toastT = setTimeout(() => $('#toast').replaceChildren(), 6000);
+}
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+async function delProject(p) {
+  const subs = descProjects(p.id), ids = new Set([p.id, ...subs.map(s => s.id)]);
+  const n = data.tasks.filter(t => ids.has(t.projectId)).length;
+  const extra = subs.length ? ', ' + plural(subs.length, 'sub-project') : '';
+  if (!await confirmDlg('Delete project?', '"' + p.name + '"' + extra + ', ' + plural(n, 'task') + ' and the notes will be deleted. This can\'t be undone.', 'Delete', true)) return;
+  syncNotes();
+  data.projects = data.projects.filter(x => !ids.has(x.id));
+  data.tasks = data.tasks.filter(t => !ids.has(t.projectId));
+  if (ids.has(ui.sel)) ui.sel = 'urgent';
+  changed(); render(); renderNotes();
+}
+async function archiveProject(p) {
+  const subs = descProjects(p.id);
+  const extra = subs.length ? ' with its ' + plural(subs.length, 'sub-project') : '';
+  if (!await confirmDlg('Archive project?', '"' + p.name + '"' + extra + ' will move to Archived. Its tasks no longer count in the totals or appear in Urgent tasks. You can restore it any time.', 'Archive')) return;
+  syncNotes();
+  [p, ...subs].forEach(x => { x.archived = true; });
+  if (ui.sel === p.id || subs.some(s => s.id === ui.sel)) ui.sel = 'urgent';
+  changed(); render(); renderNotes();
+}
+function restoreProject(p) { [p, ...descProjects(p.id)].forEach(x => { x.archived = false; }); changed(); render(); }
+async function delTask(t) {
+  const group = [t, ...subTasks(t.id)];
+  if (!await confirmDlg('Delete task?', '"' + t.text + '"' + (group.length > 1 ? ' and its ' + plural(group.length - 1, 'sub-task') : '') + ' will be deleted.', 'Delete', true)) return;
+  const pos = group.map(x => [data.tasks.indexOf(x), x]).sort((a, b) => a[0] - b[0]);
+  const gs = new Set(group);
+  data.tasks = data.tasks.filter(x => !gs.has(x));
+  changed(); render();
+  toast('Deleted "' + t.text + '"' + (group.length > 1 ? ' and ' + plural(group.length - 1, 'sub-task') : ''), 'Undo', () => {
+    pos.forEach(([i, x]) => data.tasks.splice(Math.min(i, data.tasks.length), 0, x));
+    changed(); render();
+  });
+}
+function clearable() {
+  const ids = activeIds();
+  return data.tasks.filter(t => {
+    if (!t.done || !ids.has(t.projectId)) return false;
+    return t.parentId ? true : subTasks(t.id).every(s => s.done);
+  });
+}
+async function clearTasks() {
+  const done = clearable();
+  if (!done.length) { await modal('Clear tasks', h('p', { class: 'msg' }, 'There are no completed tasks to clear.'), [{ id: 'ok', label: 'Close', cls: 'primary' }]); return; }
+  const n = done.length;
+  const label = t => { const par = t.parentId ? taskById(t.parentId) : null; return par ? par.text + ' \u203A ' + t.text : t.text; };
+  const list = h('div', { class: 'lst' }, done.map(t => h('div', {}, h('span', {}, pathName(proj(t.projectId))), h('span', {}, label(t)))));
+  const keep = data.tasks.some(t => t.done && !t.parentId && activeIds().has(t.projectId) && !subTasks(t.id).every(s => s.done));
+  const r = await modal('Delete ' + plural(n, 'completed task') + '?', h('div', {}, list, h('p', { class: 'sub2' }, 'This can\'t be undone.' + (keep ? ' Completed tasks that still have open sub-tasks are kept.' : ''))),
+    [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'Delete ' + n, cls: 'danger' }]);
+  if (r !== 'ok') return;
+  const s = new Set(done.map(t => t.id));
+  data.tasks = data.tasks.filter(t => !s.has(t.id));
+  changed(); render();
+}
+
+/* ---------- settings ---------- */
+function saveSettings() { lsSet('pm_settings', JSON.stringify(settings)); }
+function applyTheme() { document.documentElement.dataset.theme = settings.theme; }
+function wikiUrl(note) { return settings.template.replace('{vault}', encodeURIComponent(settings.vault)).replace('{note}', encodeURIComponent(note)); }
+let fileLabel = null;
+function refreshFileLabel() { if (fileLabel) fileLabel.value = fileState.handle ? fileState.handle.name : 'No file chosen'; }
+let vaultHandle = null;
+let refT;
+function refreshNotesLater() { clearTimeout(refT); refT = setTimeout(() => { syncNotes(); renderNotes(); }, 400); }
+function openSettings() {
+  const canDir = !!window.showDirectoryPicker;
+  const vault = h('input', { type: 'text', value: canDir ? (vaultHandle ? vaultHandle.name : 'Not set (links use ' + settings.vault + ')') : settings.vault, readonly: canDir });
+  const tpl = h('input', { type: 'text', value: settings.template });
+  const pv = h('div', { class: 'sub2', style: 'flex:1' });
+  const upd = () => { pv.textContent = settings.template.includes('{note}') ? 'Preview: ' + wikiUrl('Example note') : 'The template needs {note} where the note name goes.'; };
+  vault.oninput = () => { settings.vault = vault.value.trim(); saveSettings(); upd(); refreshNotesLater(); };
+  const chooseVault = async () => {
+    try {
+      const d = await window.showDirectoryPicker({ id: 'pm-vault-dir', mode: 'read', startIn: vaultHandle || 'documents' });
+      vaultHandle = d; settings.vault = d.name; saveSettings();
+      try { await idbSet('vault', d); } catch (e) { console.warn('Could not remember vault folder', e); }
+      vault.value = d.name; upd(); refreshNotesLater();
+    } catch (e) { if (e.name !== 'AbortError') toast('Could not use that folder: ' + e.message); }
+  };
+  tpl.oninput = () => { settings.template = tpl.value.trim(); saveSettings(); upd(); refreshNotesLater(); };
+  upd();
+  const radios = ['light', 'dark', 'sepia'].map(t => {
+    const r = h('input', { type: 'radio', name: 'theme', value: t }); r.checked = settings.theme === t;
+    r.onchange = () => { settings.theme = t; saveSettings(); applyTheme(); };
+    return h('label', {}, r, t[0].toUpperCase() + t.slice(1));
+  });
+  fileLabel = h('input', { type: 'text', readonly: true });
+  refreshFileLabel();
+  const body = h('div', {},
+    h('div', { class: 'hd' }, 'Obsidian'),
+    canDir
+      ? h('div', { class: 'fld' }, h('label', {}, 'Vault folder'),
+        h('div', { class: 'line', style: 'flex-wrap:nowrap' }, h('div', { style: 'flex:1' }, vault), h('button', { class: 'btn', onclick: chooseVault }, 'Choose folder\u2026')),
+        h('div', { class: 'sub2', style: 'margin-top:6px' }, 'Pick the folder your Obsidian vault lives in. Its name is used in links, and Browse opens there.'))
+      : h('div', { class: 'fld' }, h('label', {}, 'Vault name'), vault),
+    h('div', { class: 'fld' }, h('label', {}, 'Link template'), tpl,
+      h('div', { class: 'line', style: 'margin-top:6px;align-items:center' }, pv, h('button', { class: 'gb', onclick: () => { tpl.value = DEF_TEMPLATE; tpl.oninput(); } }, 'Reset template'))),
+    h('div', { class: 'hd' }, 'Appearance'),
+    h('div', { class: 'rad' }, radios),
+    h('div', { class: 'hd' }, 'Data file'),
+    h('div', { class: 'fld' }, h('label', {}, hasFS ? 'Auto-saving to' : 'Auto-save is not available in this browser'), fileLabel),
+    h('div', { class: 'line' },
+      h('button', { class: 'btn', onclick: chooseFile }, 'Choose save location'),
+      h('button', { class: 'btn', onclick: loadJson }, 'Load JSON file'),
+      h('button', { class: 'btn', onclick: downloadJson }, 'Download a copy')),
+    h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Choose save location creates a file (or picks one) and saves what is on screen there. If the file already has data you will be asked whether to load it or overwrite it. To open data you already have, use Load JSON file.'),
+    h('div', { class: 'sub2', style: 'margin-top:14px' }, 'Project Manager ' + VERSION));
+  modal('Settings', body, [{ id: 'ok', label: 'Close', cls: 'primary' }]);
+}
+
+/* ---------- notes (Markdown <-> editor) ---------- */
+function safeUrl(u) {
+  u = u.trim();
+  if (/^[A-Za-z]:[\\/]/.test(u)) return 'file:///' + u.replace(/\\/g, '/').replace(/ /g, '%20');
+  if (/^(https?|file|obsidian|mailto):/i.test(u)) return u;
+  if (/^www\./i.test(u)) return 'https://' + u;
+  return '';
+}
+function inlineMd(s) {
+  s = esc(s);
+  s = s.replace(/\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g, (m, n, a) => '<a data-wiki="' + n + '" href="' + esc(wikiUrl(unesc(n))) + '">' + (a || n) + '</a>');
+  s = s.replace(/\[([^\]]+?)\]\(([^)\s]+?)\)/g, (m, t, u) => { const url = safeUrl(unesc(u)); return url ? '<a href="' + esc(url) + '">' + t + '</a>' : m; });
+  s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+?)\*/g, '$1<i>$2</i>');
+  return s;
+}
+function mdToHtml(md) {
+  const L = String(md || '').replace(/\r/g, '').split('\n'); let out = '', i = 0;
+  while (i < L.length) {
+    const l = L[i]; let m;
+    if ((m = /^(#{1,3})\s+(.*)$/.exec(l))) { out += '<h' + m[1].length + '>' + inlineMd(m[2]) + '</h' + m[1].length + '>'; i++; }
+    else if (/^(---|\*\*\*|___)\s*$/.test(l)) { out += '<hr>'; i++; }
+    else if (/^\s*[-*+]\s+/.test(l)) { out += '<ul>'; while (i < L.length && /^\s*[-*+]\s+/.test(L[i])) { out += '<li>' + inlineMd(L[i].replace(/^\s*[-*+]\s+/, '')) + '</li>'; i++; } out += '</ul>'; }
+    else if (/^\s*\d+[.)]\s+/.test(l)) { out += '<ol>'; while (i < L.length && /^\s*\d+[.)]\s+/.test(L[i])) { out += '<li>' + inlineMd(L[i].replace(/^\s*\d+[.)]\s+/, '')) + '</li>'; i++; } out += '</ol>'; }
+    else if (l.trim() === '') { out += '<div><br></div>'; i++; }
+    else { out += '<div>' + inlineMd(l) + '</div>'; i++; }
+  }
+  return out;
+}
+const BLOCK = /^(DIV|P|H[1-3]|UL|OL|HR|BLOCKQUOTE|PRE)$/;
+function inl(n) {
+  if (n.nodeType === 3) return n.nodeValue.replace(/\u00a0/g, ' ');
+  if (n.nodeType !== 1) return '';
+  const tag = n.tagName; let c = '';
+  n.childNodes.forEach(k => { c += inl(k); });
+  if (tag === 'BR') return '\n';
+  if (tag === 'B' || tag === 'STRONG') return c.trim() ? '**' + c + '**' : c;
+  if (tag === 'I' || tag === 'EM') return c.trim() ? '*' + c + '*' : c;
+  if (tag === 'A') {
+    if (n.dataset && n.dataset.wiki) { const w = n.dataset.wiki; return (c === w || c === '') ? '[[' + w + ']]' : '[[' + w + '|' + c + ']]'; }
+    return '[' + c + '](' + (n.getAttribute('href') || '') + ')';
+  }
+  return c;
+}
+function walk(container, out) {
+  let buf = '';
+  const flush = () => { if (buf !== '') { if (buf.endsWith('\n')) buf = buf.slice(0, -1); out.push(...buf.split('\n')); buf = ''; } };
+  container.childNodes.forEach(n => {
+    if (n.nodeType === 1 && BLOCK.test(n.tagName)) { flush(); blockOut(n, out); } else buf += inl(n);
+  });
+  flush();
+}
+function blockOut(n, out) {
+  const t = n.tagName;
+  if (/^H[1-3]$/.test(t)) out.push('#'.repeat(+t[1]) + ' ' + inl(n).replace(/\n/g, ' ').trim());
+  else if (t === 'UL' || t === 'OL') { let i = 0; n.querySelectorAll(':scope > li').forEach(li => { i++; out.push((t === 'UL' ? '- ' : i + '. ') + inl(li).replace(/\n/g, ' ').trim()); }); }
+  else if (t === 'HR') out.push('---');
+  else walk(n, out);
+}
+function htmlToMd(root) { const out = []; walk(root, out); return out.join('\n').replace(/\s+$/, ''); }
+
+const ed = $('#ed');
+function syncNotes() {
+  clearTimeout(noteT);
+  const p = proj(ui.noteFor); if (!p || ed.hidden) return;
+  const md = htmlToMd(ed);
+  if (md !== p.notes) { p.notes = md; changed(); }
+}
+function renderNotes() {
+  const p = proj(ui.sel);
+  ui.noteFor = p ? p.id : null;
+  const none = !p;
+  ed.hidden = none; $('#tb').hidden = none; $('#nHint').hidden = none; $('#nNone').hidden = !none;
+  $('#nHead').textContent = p && p.name ? 'Notes: ' + pathName(p) : 'Notes';
+  ed.innerHTML = p ? mdToHtml(p.notes) : '';
+  ed.querySelectorAll('a').forEach(a => { a.title = 'Ctrl+click to open'; });
+}
+ed.addEventListener('input', () => { clearTimeout(noteT); noteT = setTimeout(syncNotes, 400); });
+ed.addEventListener('blur', syncNotes);
+ed.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+ed.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a');
+  if (a && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    if (/^obsidian:/i.test(a.href)) { syncNotes(); window.location.href = a.href; return; }
+    const x = h('a', { href: a.href, target: '_blank', rel: 'noopener' }); document.body.append(x); x.click(); x.remove();
+  }
+});
+let savedRange = null;
+function saveRange() { const s = getSelection(); savedRange = s.rangeCount && ed.contains(s.anchorNode) ? s.getRangeAt(0).cloneRange() : null; }
+function restoreRange() { ed.focus(); if (savedRange) { const s = getSelection(); s.removeAllRanges(); s.addRange(savedRange); } }
+function selText() { return savedRange ? savedRange.toString() : ''; }
+function insertAnchor(html) { restoreRange(); document.execCommand('insertHTML', false, html + '&nbsp;'); syncNotes(); }
+async function linkDlg() {
+  saveRange();
+  const t = h('input', { type: 'text', value: selText(), placeholder: 'Text to show' }), u = h('input', { type: 'text', placeholder: 'https://example.com or D:\\folder\\file.pdf' });
+  const body = h('div', {}, h('div', { class: 'fld' }, h('label', {}, 'Text'), t), h('div', { class: 'fld' }, h('label', {}, 'Web address or local file path'), u));
+  const r = await modal('Add link', body, [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'Add link', cls: 'primary' }]);
+  if (r !== 'ok') { restoreRange(); return; }
+  const url = safeUrl(u.value);
+  if (!url) { toast('Enter a web address or a full file path.'); restoreRange(); return; }
+  insertAnchor('<a href="' + esc(url) + '" title="Ctrl+click to open">' + esc(t.value.trim() || u.value.trim()) + '</a>');
+}
+async function pickVaultNote() {
+  try {
+    if (window.showOpenFilePicker) {
+      const opts = { multiple: false, types: [{ description: 'Markdown notes', accept: { 'text/markdown': ['.md'], 'text/plain': ['.md'] } }] };
+      if (vaultHandle) opts.startIn = vaultHandle; else opts.id = 'pm-vault';
+      const [fh] = await window.showOpenFilePicker(opts);
+      if (vaultHandle) { try { if (!(await vaultHandle.resolve(fh))) toast('That note is outside the vault folder set in Settings.'); } catch (e) { } }
+      return fh.name.replace(/\.md$/i, '');
+    }
+    return await new Promise(res => { const inp = h('input', { type: 'file', accept: '.md' }); inp.onchange = () => res(inp.files[0] ? inp.files[0].name.replace(/\.md$/i, '') : null); inp.click(); });
+  } catch (e) { if (e.name !== 'AbortError') toast('Could not open the file picker: ' + e.message); return null; }
+}
+async function obsDlg() {
+  saveRange();
+  const n = h('input', { type: 'text', placeholder: 'Note name, e.g. Passport checklist' }), t = h('input', { type: 'text', value: selText(), placeholder: 'Optional' });
+  const browse = h('button', { class: 'btn', onclick: async () => { const nm = await pickVaultNote(); if (nm) { n.value = nm; if (!t.value.trim()) t.value = ''; } n.focus(); } }, 'Browse\u2026');
+  const body = h('div', {}, h('div', { class: 'fld' }, h('label', {}, 'Note name in vault ' + settings.vault), h('div', { class: 'line', style: 'flex-wrap:nowrap' }, h('div', { style: 'flex:1' }, n), browse)), h('div', { class: 'fld' }, h('label', {}, 'Text to show'), t), h('div', { class: 'sub2' }, 'Browse fills in the note name from a file in your vault. Notes in subfolders are found by name.'));
+  const r = await modal('Add Obsidian link', body, [{ id: 'no', label: 'Cancel' }, { id: 'ok', label: 'Add link', cls: 'primary' }]);
+  if (r !== 'ok') { restoreRange(); return; }
+  const name = n.value.trim().replace(/[\[\]|]/g, '');
+  if (!name) { toast('Enter a note name.'); restoreRange(); return; }
+  const shown = t.value.trim().replace(/[\[\]|]/g, '');
+  insertAnchor('<a data-wiki="' + esc(name) + '" href="' + esc(wikiUrl(name)) + '" title="Ctrl+click to open">' + esc(shown || name) + '</a>');
+}
+(function buildToolbar() {
+  const tb = $('#tb');
+  const syncSoon = () => { clearTimeout(noteT); noteT = setTimeout(syncNotes, 300); };
+  const cmd = (label, title, fn) => h('button', { title, 'aria-label': title, onmousedown: e => e.preventDefault(), onclick: () => { ed.focus(); fn(); syncSoon(); } }, label);
+  const heading = tag => () => { const cur = String(document.queryCommandValue('formatBlock')).toLowerCase().replace(/[<>]/g, ''); document.execCommand('formatBlock', false, cur === tag ? 'div' : tag); };
+  tb.append(
+    cmd('B', 'Bold', () => document.execCommand('bold')),
+    cmd('I', 'Italic', () => document.execCommand('italic')),
+    h('span', { class: 'sp' }),
+    cmd('H1', 'Heading 1', heading('h1')), cmd('H2', 'Heading 2', heading('h2')), cmd('H3', 'Heading 3', heading('h3')),
+    h('span', { class: 'sp' }),
+    cmd('\u2022 List', 'Bulleted list', () => document.execCommand('insertUnorderedList')),
+    cmd('1. List', 'Numbered list', () => document.execCommand('insertOrderedList')),
+    cmd('\u2015 Rule', 'Horizontal rule', () => document.execCommand('insertHorizontalRule')),
+    h('span', { class: 'sp' }),
+    h('button', { title: 'Add link', onmousedown: e => { e.preventDefault(); saveRange(); }, onclick: linkDlg }, 'Link'),
+    h('button', { title: 'Add Obsidian link', onmousedown: e => { e.preventDefault(); saveRange(); }, onclick: obsDlg }, 'Obsidian link'));
+})();
+
+/* ---------- search ---------- */
+function hl(text, s) {
+  const i = text.toLowerCase().indexOf(s);
+  if (i < 0) return text;
+  return [text.slice(0, i), h('mark', {}, text.slice(i, i + s.length)), text.slice(i + s.length)];
+}
+function snippet(text, s) {
+  const i = text.toLowerCase().indexOf(s); const a = Math.max(0, i - 30), b = Math.min(text.length, i + s.length + 50);
+  return (a > 0 ? '\u2026' : '') + text.slice(a, b).replace(/\n+/g, ' ') + (b < text.length ? '\u2026' : '');
+}
+function doSearch() {
+  const q = $('#q'), box = $('#res'), s = q.value.trim().toLowerCase();
+  if (!s) { box.hidden = true; return; }
+  syncNotes();
+  const groups = [];
+  data.projects.forEach(p => {
+    if (ui.edit && ui.edit.isNew && ui.edit.id === p.id) return;
+    const nameHit = p.name.toLowerCase().includes(s);
+    const th = tasksOf(p.id).filter(t => t.text.toLowerCase().includes(s));
+    const nh = p.notes.toLowerCase().includes(s);
+    if (nameHit || th.length || nh) groups.push({ p, th, nh });
+  });
+  const go = id => { q.value = ''; box.hidden = true; select(id); };
+  box.replaceChildren(
+    h('div', { class: 'ch' }, groups.length ? 'Search results' : 'No matches for "' + q.value.trim() + '"'),
+    ...groups.map(g => h('div', { class: 'rg' },
+      h('div', { class: 'rh', onclick: () => go(g.p.id) }, PRI[g.p.priority] + ' ', hl(pathName(g.p), s), g.p.archived ? ' (archived)' : ''),
+      g.th.map(t => { const par = t.parentId ? taskById(t.parentId) : null; return h('div', { class: 'rl', onclick: () => go(g.p.id) }, (t.done ? '\u2611 ' : '\u2610 '), par ? par.text + ' \u203A ' : '', hl(t.text, s)); }),
+      g.nh ? h('div', { class: 'rl', onclick: () => go(g.p.id) }, 'Note: ', hl(snippet(g.p.notes, s), s)) : null)));
+  box.hidden = false;
+}
+
+/* ---------- column resizing ---------- */
+const cw = { w1: 300, w2: 420 };
+try { Object.assign(cw, JSON.parse(lsGet('pm_cols') || '{}')); } catch (e) { }
+function applyCols() {
+  const c = $('#cols'), total = c.clientWidth || 1200, min1 = 180, min2 = 240, min3 = 300;
+  cw.w1 = Math.max(min1, Math.min(cw.w1, total - 14 - min2 - min3));
+  cw.w2 = Math.max(min2, Math.min(cw.w2, total - 14 - cw.w1 - min3));
+  c.style.setProperty('--w1', cw.w1 + 'px'); c.style.setProperty('--w2', cw.w2 + 'px');
+}
+document.querySelectorAll('.rz').forEach(rz => {
+  const i = +rz.dataset.i;
+  rz.addEventListener('pointerdown', e => {
+    e.preventDefault(); rz.setPointerCapture(e.pointerId); rz.classList.add('on');
+    const x0 = e.clientX, s0 = i === 0 ? cw.w1 : cw.w2;
+    const mv = ev => { const v = s0 + ev.clientX - x0; if (i === 0) cw.w1 = v; else cw.w2 = v; applyCols(); };
+    const up = () => { rz.classList.remove('on'); rz.removeEventListener('pointermove', mv); rz.removeEventListener('pointerup', up); lsSet('pm_cols', JSON.stringify(cw)); };
+    rz.addEventListener('pointermove', mv); rz.addEventListener('pointerup', up);
+  });
+  rz.addEventListener('dblclick', () => { cw.w1 = 300; cw.w2 = 420; applyCols(); lsSet('pm_cols', JSON.stringify(cw)); });
+});
+window.addEventListener('resize', applyCols);
+
+/* ---------- wiring & startup ---------- */
+$('#q').addEventListener('input', doSearch);
+$('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; $('#res').hidden = true; } });
+$('#bClear').onclick = clearTasks;
+[['#pSort', 'sort', sortProjects], ['#pExp', 'expand', () => setAllProjects(false)], ['#pCol', 'collapse', () => setAllProjects(true)], ['#tExp', 'expand', () => setAllTasks(false)], ['#tCol', 'collapse', () => setAllTasks(true)]]
+  .forEach(([sel, icon, fn]) => { const b = $(sel); b.append(ico(icon)); b.onclick = fn; });
+$('#bSet').onclick = openSettings;
+$('#st').onclick = () => {
+  const s = fileState.status;
+  if (s === 'nofile') fileChoice();
+  else if (s === 'unsupported') chooseFile();
+  else if (s === 'reconnect') reconnect();
+  else save();
+};
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('#st').click(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) syncNotes(); });
+window.addEventListener('beforeunload', e => { syncNotes(); if (['unsaved', 'saving', 'error'].includes(fileState.status)) { e.preventDefault(); e.returnValue = ''; } });
+
+async function init() {
+  applyTheme(); applyCols(); render(); renderNotes(); paintStatus();
+  try { vaultHandle = (await idbGet('vault')) || null; } catch (e) { }
+  if (!hasFS) { loadDraft(); setStatus('unsupported'); return; }
+  try {
+    const hd = await idbGet('handle');
+    if (hd) {
+      fileState.handle = hd;
+      const p = await hd.queryPermission({ mode: 'readwrite' });
+      if (p === 'granted') { await loadFromHandle(hd); }
+      else { setStatus('reconnect'); showGate(); }
+      return;
+    }
+  } catch (e) { console.warn(e); }
+  loadDraft(); setStatus('nofile');
+}
+init();
+</script>
+</body>
+</html>
