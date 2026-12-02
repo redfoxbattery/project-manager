@@ -27,17 +27,18 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .gb{height:34px;padding:0 12px;border-radius:8px;color:var(--mu)}
 .gb:hover{background:var(--hv);color:var(--fg)}
 .gb.solid{border:1px solid var(--bd2);color:var(--fg)}
-.ban{padding:14px 20px 12px;border-bottom:1px solid var(--bd)}
+.ban{padding:8px 20px 8px;border-bottom:1px solid var(--bd)}
 .r1,.r2{display:flex;align-items:center;gap:14px}
-.r1{justify-content:space-between;margin-bottom:12px}
-.brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex:none}
-.lockup{display:flex;align-items:center;gap:8px;color:var(--fg)}
-.logo{width:26px;height:26px;flex:none}
-.ttl{font-size:24px;font-weight:700;letter-spacing:-.045em;line-height:1}
-.ver{font-size:10.5px;color:var(--mu);opacity:.8;line-height:1.2;letter-spacing:.02em}
-.pill .short{display:none}
-.pill{display:flex;align-items:center;gap:10px;padding:9px 20px;border-radius:24px;color:#fff;font-size:14px;font-weight:600}
+.r1{justify-content:space-between;margin-bottom:6px}
+.lockup{display:flex;align-items:center;gap:4px;color:var(--fg);flex:none}
+.logo{width:36px;height:36px;flex:none}
+.wm{display:flex;align-items:baseline;gap:6px}
+.ttl{font-size:32px;font-weight:700;letter-spacing:-.045em;line-height:1}
+.ver{font-size:10.5px;color:var(--mu);opacity:.8;line-height:1;letter-spacing:.02em}
+.pill{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 20px;border-radius:24px;color:#fff;font-size:14px;font-weight:600}
 .pill:hover{filter:brightness(1.08)}
+.pill .short{display:none}
+#tTitle,#nHead{font-size:16px}
 .pill .dot{font-size:16px;line-height:1}
 .stat{color:var(--mu);font-size:13px;white-space:nowrap}
 .stat b{color:var(--fg);font-weight:600;font-size:14px;margin-left:5px}
@@ -174,14 +175,12 @@ mark{background:var(--mark);color:inherit;border-radius:2px}
 .menu.sheet{left:0;right:0;bottom:0;top:auto;border:0;border-radius:16px 16px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25)}
 .menu.sheet button{height:48px;font-size:15px;padding:0 14px}
 .menu.sheet .ic svg{width:18px;height:18px}
-.tabs{display:none}
 html,body{overscroll-behavior-y:contain}
 .col{overscroll-behavior-y:contain}
 .bar{display:none}
 .ptr{position:absolute;top:0;left:50%;transform:translate(-50%,-44px);opacity:0;z-index:4;pointer-events:none;background:var(--fg);color:var(--bg);padding:6px 14px;border-radius:16px;font-size:12.5px;white-space:nowrap}
 .ptr.rel{transition:transform .2s,opacity .2s}
 .mobOnly{display:none}
-body.kb .tabs{display:none}
 body.kbn .ban{display:none}
 @media (hover:none),(max-width:760px){
   .acts{position:static;transform:none;opacity:1;pointer-events:auto;padding-left:0;background:none!important;flex:none}
@@ -190,17 +189,21 @@ body.kbn .ban{display:none}
 }
 @media (max-width:760px){
   body{font-size:15px}
-  .ban{padding:10px 12px 8px}
-  .r1{margin-bottom:8px}
+  .ban{padding:5px 12px 6px}
+  .r1{margin-bottom:4px}
   .r1{gap:10px}
-  .logo{width:22px;height:22px}
-  .ttl{font-size:21px;white-space:nowrap}
+  .logo{width:32px;height:32px}
+  .ttl{font-size:28px;white-space:nowrap}
   .ver{font-size:10px}
-  .pill{padding:5px 11px;font-size:12px;gap:6px;text-align:left;min-width:0;line-height:1.3}
+  #tTitle,#nHead{font-size:17px}
+  input[type=text],input[type=search],select{height:32px}
+  .cog{width:32px;height:32px}
+  .gb{height:32px}
+  .pill{min-height:30px;padding:3px 11px;font-size:12px;gap:6px;text-align:left;min-width:0;line-height:1.3}
   .pill.one{white-space:nowrap}
   .pill .long{display:none}
   .pill .short{display:inline}
-  .r2{flex-wrap:wrap;gap:6px 10px}
+  .r2{flex-wrap:wrap;gap:4px 10px}
   .stat{font-size:12.5px}
   .stat b{font-size:13px;margin-left:4px}
   .gb{padding:0 8px;font-size:13px}
@@ -216,7 +219,7 @@ body.kbn .ban{display:none}
   .chev{width:28px;height:32px}
   .grip{width:28px;height:36px}
   .res,.gate{padding:14px 12px}
-  #toast{bottom:68px;width:calc(100% - 24px);max-width:480px}
+  #toast{bottom:20px;width:calc(100% - 24px);max-width:480px}
   .stage{overflow:hidden}
   .mobOnly{display:block}
   .bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--bd);font-size:12.5px;color:var(--fg)}
@@ -232,9 +235,7 @@ body.kbn .ban{display:none}
   .ft{flex-wrap:wrap}
   .ft .btn{flex:1 1 auto;height:42px}
   .menu.sheet{max-height:82vh;max-height:82dvh;overflow:auto}
-  .tabs{display:flex;border-top:1px solid var(--bd);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
-  .tabs button{flex:1;height:50px;color:var(--mu);font-weight:600;font-size:13.5px;border-top:3px solid transparent}
-  .tabs button.on{color:var(--fg);border-top-color:var(--fg)}
+  #app{padding-bottom:env(safe-area-inset-bottom)}
 }
 </style>
 </head>
@@ -242,7 +243,7 @@ body.kbn .ban{display:none}
 <div id="app">
   <header class="ban">
     <div class="r1">
-      <div class="brand"><div class="lockup"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor"/><path d="M9.5 16.8l4.3 4.3 8.7-9.4" fill="none" stroke="var(--bg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ttl" id="ttl">done</span></div><span class="ver" id="ver"></span></div>
+      <div class="lockup"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor"/><path d="M9.5 16.8l4.3 4.3 8.7-9.4" fill="none" stroke="var(--bg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wm"><span class="ttl" id="ttl">done</span><span class="ver" id="ver"></span></span></div>
       <button class="pill" id="st" aria-live="polite"></button>
     </div>
     <div class="r2">
@@ -273,15 +274,12 @@ body.kbn .ban{display:none}
   <div class="res" id="res" hidden></div>
   <div class="gate" id="gate" hidden></div>
   </div>
-  <nav class="tabs" id="tabs" aria-label="Sections">
-    <button data-i="0" class="on" aria-label="Projects">Projects</button><button data-i="1" aria-label="Tasks">Tasks</button><button data-i="2" aria-label="Notes">Notes</button>
-  </nav>
 </div>
 <div id="modalRoot"></div>
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.11';
+const VERSION = 'v1.12';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -1747,9 +1745,8 @@ window.addEventListener('resize', applyCols);
 
 /* ---------- phone layout: Projects / Tasks / Notes as swipeable panes ---------- */
 let pane = 0, paneLock = 0;
-function paintTabs() { document.querySelectorAll('#tabs button').forEach(b => { const on = +b.dataset.i === pane; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); }
 function goPane(i) {
-  const c = $('#cols'); pane = i; paintTabs();
+  const c = $('#cols'); pane = i; 
   if (!isMobile()) return;
   clearTimeout(paneLock); paneLock = setTimeout(() => { paneLock = 0; }, 450);
   c.scrollTo({ left: i * c.clientWidth, behavior: 'smooth' });
@@ -1759,9 +1756,8 @@ function goPane(i) {
 $('#cols').addEventListener('scroll', () => {
   if (!isMobile() || paneLock) return;
   const c = $('#cols'), i = Math.max(0, Math.min(2, Math.round(c.scrollLeft / (c.clientWidth || 1))));
-  if (i !== pane) { pane = i; paintTabs(); const a = document.activeElement; if (a && a.closest && a.closest('#ed') && i !== 2) a.blur(); }
+  if (i !== pane) { pane = i; const a = document.activeElement; if (a && a.closest && a.closest('#ed') && i !== 2) a.blur(); }
 }, { passive: true });
-document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => goPane(+b.dataset.i); });
 function keepPane() { if (isMobile()) { const c = $('#cols'); c.scrollTo({ left: pane * c.clientWidth, behavior: 'auto' }); } closeMenu(false); }
 window.addEventListener('resize', keepPane);
 mq.addEventListener('change', keepPane);
