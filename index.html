@@ -187,7 +187,9 @@ mark{background:var(--mark);color:inherit;border-radius:2px}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.5';
+const VERSION = 'v1.6';
+const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
+const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
 const DEF_TEMPLATE = 'obsidian://open?vault={vault}&file={note}';
 const hasFS = !!(window.showSaveFilePicker && window.showOpenFilePicker);
@@ -199,6 +201,7 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 
 let data = { projects: [], tasks: [] };
+const drive = { on: false, ready: false, token: null, exp: 0, needSignIn: false, fileId: null, sig: null, dirty: false };
 let settings = Object.assign({ vault: 'Obsidian_Vault', template: DEF_TEMPLATE, theme: 'light' }, (() => { try { return JSON.parse(lsGet('pm_settings') || '{}'); } catch (e) { return {}; } })());
 let ui = { sel: 'urgent', edit: null, archOpen: false, noteFor: null };
 let fileState = { handle: null, status: 'nofile', time: null };
@@ -288,15 +291,17 @@ function replaceData(d) {
 const fmt = d => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
 function setStatus(s) { fileState.status = s; if (s === 'saved') fileState.time = new Date(); paintStatus(); }
 function paintStatus() {
-  const s = fileState.status, nm = fileState.handle ? fileState.handle.name : 'file';
+  const s = fileState.status, nm = drive.on ? 'Google Drive' : fileState.handle ? fileState.handle.name : 'file';
   const M = {
     saved: ['#2f7d32', '\u2713', 'Saved to ' + nm + ' at ' + fmt(fileState.time)],
     saving: ['#b26a00', '\u27F3', 'Saving\u2026'],
     unsaved: ['#b26a00', '\u25CF', 'Unsaved changes'],
     nofile: ['#c0332b', '\u26A0', 'No file chosen. Click to choose where to save'],
-    reconnect: ['#b26a00', '\u26A0', 'Click to reconnect ' + nm],
+    reconnect: ['#b26a00', '\u26A0', drive.on ? 'Click to sign in to Google Drive' : 'Click to reconnect ' + nm],
+    connecting: ['#b26a00', '\u27F3', 'Connecting to Google Drive\u2026'],
+    conflict: ['#c0332b', '\u26A0', 'Drive has newer changes. Click to resolve'],
     error: ['#c0332b', '\u2715', 'Save failed. Click to retry'],
-    unsupported: ['#c0332b', '\u2715', 'Auto-save needs Chrome or Edge. Click to download a copy']
+    unsupported: ['#c0332b', '\u2715', 'No storage chosen. Click for options']
   }[s];
   const b = $('#st');
   b.style.background = M[0];
@@ -306,6 +311,15 @@ function paintStatus() {
 function changed() {
   lsSet('pm_draft', JSON.stringify(payload()));
   renderBanner();
+  if (drive.on) {
+    drive.dirty = true; lsSet('pm_dirty', '1');
+    if (!drive.ready) return;
+    setStatus('unsaved');
+    if (saving) pend = true;
+    clearTimeout(saveT);
+    saveT = setTimeout(save, 600);
+    return;
+  }
   if (!hasFS) { setStatus('unsupported'); return; }
   if (!fileState.handle) { setStatus('nofile'); return; }
   setStatus('unsaved');
@@ -314,6 +328,7 @@ function changed() {
   saveT = setTimeout(save, 600);
 }
 async function save() {
+  if (drive.on) return driveSave();
   if (!fileState.handle) return;
   clearTimeout(saveT);
   if (saving) { pend = true; return; }
@@ -336,6 +351,7 @@ const FTYPES = [{ description: 'JSON file', accept: { 'application/json': ['.jso
 
 async function setHandle(hd) {
   fileState.handle = hd;
+  drive.on = false; drive.ready = false; lsSet('pm_backend', 'local');
   try { await idbSet('handle', hd); } catch (e) { console.warn('Could not remember file handle', e); }
   refreshFileLabel();
 }
@@ -365,11 +381,14 @@ async function chooseFile() {
     else await save();
   } catch (e) { toast('Could not use that file: ' + e.message); }
 }
-/* Header pill with no file yet: say what each choice does before touching any file. */
+/* Header pill with no storage yet: say what each choice does before touching anything. */
 async function fileChoice() {
-  const r = await modal('Where is your data?', h('p', { class: 'msg' }, 'Open a JSON file you already have, or create a new one. A new file starts with what is on screen now.'),
-    [{ id: null, label: 'Cancel' }, { id: 'new', label: 'Create new file' }, { id: 'open', label: 'Open existing file', cls: 'primary' }]);
-  if (r === 'open') loadJson(); else if (r === 'new') chooseFile();
+  const acts = [{ id: null, label: 'Cancel' }];
+  if (hasFS) acts.push({ id: 'new', label: 'Create new file' }, { id: 'open', label: 'Open existing file' });
+  else acts.push({ id: 'dl', label: 'Download a copy' });
+  acts.push({ id: 'drive', label: 'Use Google Drive', cls: 'primary' });
+  const r = await modal('Where should your data live?', h('p', { class: 'msg' }, 'Google Drive keeps one file in sync across your devices. A local file stays on this computer. A new file or a new Drive file starts with what is on screen now.'), acts);
+  if (r === 'open') loadJson(); else if (r === 'new') chooseFile(); else if (r === 'drive') connectDrive(); else if (r === 'dl') downloadJson();
 }
 async function readHandle(hd) {
   const file = await hd.getFile();
@@ -412,6 +431,7 @@ function downloadJson() {
   document.body.append(a); a.click(); a.remove();
 }
 async function reconnect() {
+  if (drive.on) return driveSignIn();
   const hd = fileState.handle;
   try {
     const p = await hd.requestPermission({ mode: 'readwrite' });
@@ -419,6 +439,7 @@ async function reconnect() {
   } catch (e) { toast('Could not reconnect: ' + e.message); }
 }
 function showGate() {
+  if (drive.on) return showDriveGate();
   const g = $('#gate'); const nm = fileState.handle ? fileState.handle.name : 'your file';
   g.replaceChildren(h('div', { class: 'dlg' },
     h('h3', {}, 'Reconnect to ' + nm),
@@ -432,10 +453,228 @@ function showGate() {
 function hideGate() { $('#gate').hidden = true; }
 function workWithout() {
   fileState.handle = null; hideGate();
+  if (drive.on) { drive.on = false; drive.ready = false; lsSet('pm_backend', ''); }
   loadDraft(); setStatus('nofile'); refreshFileLabel();
 }
 function loadDraft() {
   try { const d = JSON.parse(lsGet('pm_draft') || 'null'); if (d) replaceData(normalize(d)); } catch (e) { }
+}
+
+
+/* ---------- Google Drive backend ---------- */
+const clientId = () => (settings.clientId || DEFAULT_CLIENT_ID).trim();
+const NEED = () => Object.assign(new Error('Sign in to Google Drive'), { needSignIn: true });
+let gisP = null, tokClient = null, tokCid = null, tokCb = null, checking = false;
+function loadGis() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  if (!gisP) gisP = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = () => res(); sc.onerror = () => { gisP = null; sc.remove(); rej(new Error('Could not reach Google. Check your internet connection.')); };
+    document.head.append(sc);
+  });
+  return gisP;
+}
+async function requestToken(interactive) {
+  await loadGis();
+  if (!tokClient || tokCid !== clientId()) {
+    tokCid = clientId();
+    tokClient = google.accounts.oauth2.initTokenClient({
+      client_id: tokCid, scope: 'https://www.googleapis.com/auth/drive.file',
+      callback: r => {
+        const cb = tokCb; tokCb = null; if (!cb) return;
+        if (r.error) cb.rej(Object.assign(new Error(r.error_description || r.error), { needSignIn: true }));
+        else { drive.token = r.access_token; drive.exp = Date.now() + Math.max(60, (+r.expires_in || 3600) - 120) * 1000; drive.needSignIn = false; cb.res(); }
+      },
+      error_callback: e => { const cb = tokCb; tokCb = null; if (cb) cb.rej(Object.assign(new Error((e && (e.message || e.type)) || 'Sign-in was cancelled'), { needSignIn: true })); }
+    });
+  }
+  return new Promise((res, rej) => {
+    let t = null;
+    const fin = f => v => { clearTimeout(t); f(v); };
+    const mine = { res: fin(res), rej: fin(rej) };
+    tokCb = mine;
+    if (!interactive) t = setTimeout(() => { if (tokCb === mine) tokCb = null; rej(NEED()); }, 6000);
+    try { tokClient.requestAccessToken({ prompt: interactive ? '' : 'none' }); }
+    catch (e) { if (tokCb === mine) tokCb = null; clearTimeout(t); rej(Object.assign(e, { needSignIn: true })); }
+  });
+}
+async function ensureToken(interactive) {
+  if (drive.token && Date.now() < drive.exp) return;
+  if (!interactive && drive.needSignIn) throw NEED();
+  try { await requestToken(interactive); }
+  catch (e) { if (e.needSignIn && !interactive) drive.needSignIn = true; throw e; }
+}
+async function gfetch(url, opt) {
+  await ensureToken(false);
+  const o = Object.assign({}, opt); o.headers = Object.assign({ Authorization: 'Bearer ' + drive.token }, o.headers);
+  const r = await fetch(url.startsWith('http') ? url : 'https://www.googleapis.com/drive/v3/' + url, o);
+  if (r.status === 401) { drive.token = null; drive.needSignIn = true; throw NEED(); }
+  if (!r.ok) throw Object.assign(new Error('Google Drive error ' + r.status), { status: r.status });
+  return r;
+}
+const sigOf = f => (f && (f.md5Checksum || f.version)) || null;
+async function driveMeta(id) {
+  try { const f = await (await gfetch('files/' + id + '?fields=id,md5Checksum,version,trashed')).json(); return f.trashed ? null : f; }
+  catch (e) { if (e.status === 404) return null; throw e; }
+}
+async function driveFind() {
+  if (drive.fileId) { const f = await driveMeta(drive.fileId); if (f) return f; drive.fileId = null; }
+  const q = encodeURIComponent("name='" + DRIVE_FILE + "' and trashed=false");
+  const l = await (await gfetch('files?q=' + q + '&orderBy=modifiedTime%20desc&fields=files(id,md5Checksum,version)')).json();
+  return (l.files && l.files[0]) || null;
+}
+async function driveRead(id) {
+  const text = await (await gfetch('files/' + id + '?alt=media')).text();
+  return text.trim() ? normalize(JSON.parse(text)) : null;
+}
+async function driveUpload(text) {
+  let r;
+  if (drive.fileId) {
+    r = await gfetch('https://www.googleapis.com/upload/drive/v3/files/' + drive.fileId + '?uploadType=media&fields=id,md5Checksum,version', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text });
+  } else {
+    const b = 'pm' + uid();
+    const body = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: DRIVE_FILE, mimeType: 'application/json' }) + '\r\n--' + b + '\r\nContent-Type: application/json\r\n\r\n' + text + '\r\n--' + b + '--';
+    r = await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,md5Checksum,version', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
+  }
+  const f = await r.json();
+  drive.fileId = f.id; lsSet('pm_drive_id', f.id); drive.sig = sigOf(f);
+}
+function conflictDlg(title, msg, keepLabel, mineLabel) {
+  return modal(title, h('div', {}, h('p', { class: 'msg' }, msg),
+    h('div', { style: 'margin-top:8px' }, h('button', { class: 'gb', onclick: downloadJson }, 'Download this screen’s version first'))),
+    [{ id: null, label: 'Cancel' }, { id: 'mine', label: mineLabel, cls: 'danger' }, { id: 'drive', label: keepLabel, cls: 'primary' }]);
+}
+function markClean() { drive.dirty = false; lsSet('pm_dirty', ''); }
+/* returns 'ok' | 'held' | 'loaded' */
+async function driveWrite() {
+  if (drive.fileId) {
+    const f = await driveMeta(drive.fileId);
+    if (!f) { drive.fileId = null; toast('The Drive file was missing, so a new one was created.'); }
+    else if (sigOf(f) !== drive.sig) {
+      const act = await conflictDlg('Google Drive has newer changes', 'Another device saved to Google Drive after this screen last synced. Keep the Drive version (changes made here since then are lost), or overwrite Drive with what is on this screen.', 'Keep Drive version', 'Overwrite Drive');
+      if (!act) return 'held';
+      if (act === 'drive') { const d = await driveRead(drive.fileId); drive.sig = sigOf(f); if (d) replaceData(d); return 'loaded'; }
+    }
+  }
+  await driveUpload(JSON.stringify(payload(), null, 2));
+  return 'ok';
+}
+async function driveSave() {
+  if (!drive.ready) return;
+  clearTimeout(saveT);
+  if (saving) { pend = true; return; }
+  saving = true; setStatus('saving');
+  let res;
+  try { res = await driveWrite(); }
+  catch (e) { res = e; }
+  saving = false;
+  if (res === 'held') { pend = false; setStatus('conflict'); return; }
+  if (res instanceof Error) {
+    pend = false;
+    if (res.needSignIn) { setStatus('reconnect'); return; }
+    console.error(res); setStatus('error'); return;
+  }
+  if (res === 'loaded') { pend = false; markClean(); setStatus('saved'); return; }
+  if (pend) { pend = false; return driveSave(); }
+  markClean(); setStatus('saved');
+}
+function showDriveGate(msg, retry) {
+  const g = $('#gate');
+  g.replaceChildren(h('div', { class: 'dlg' },
+    h('h3', {}, retry ? 'Could not open Google Drive' : 'Sign in to Google Drive'),
+    h('p', { class: 'msg' }, msg || 'Your data is kept in Google Drive. Sign in to open it. This takes one click, and Google only shows a window if it needs to.'),
+    h('div', { class: 'ft' },
+      h('button', { class: 'btn', onclick: workWithout }, 'Work without Drive'),
+      h('button', { class: 'btn primary', onclick: driveSignIn }, retry ? 'Try again' : 'Sign in with Google'))));
+  g.hidden = false;
+}
+async function driveSignIn() {
+  try {
+    await ensureToken(true);
+    hideGate();
+    if (!drive.ready) await driveOpen(); else { setStatus('saving'); await driveSave(); }
+  } catch (e) {
+    if (e.needSignIn) { if (!drive.ready) { setStatus('reconnect'); showDriveGate('Google sign-in did not finish. Try again when you are ready.'); } else toast('Google sign-in did not finish.'); }
+    else { setStatus('error'); showDriveGate(e.message, true); }
+  }
+}
+/* Open the Drive file at start-up (or after reconnecting). */
+async function driveOpen() {
+  setStatus('connecting');
+  const f = await driveFind();
+  if (f) {
+    drive.fileId = f.id; lsSet('pm_drive_id', f.id);
+    const d = await driveRead(f.id);
+    let useLocal = false;
+    if (drive.dirty) {
+      let draft = null; try { draft = normalize(JSON.parse(lsGet('pm_draft') || 'null')); } catch (e) { }
+      if (draft && JSON.stringify(draft) !== JSON.stringify(d || { projects: [], tasks: [] })) {
+        const act = await conflictDlg('Unsynced changes on this device', 'This device has changes that never reached Google Drive. Use this device’s version (it replaces what is in Drive), or keep the Drive version (these changes are lost).', 'Keep Drive version', 'Use this device’s version');
+        if (!act) { showDriveGate('Choose which version to keep before continuing.', true); return; }
+        if (act === 'mine') { replaceData(draft); useLocal = true; }
+      }
+    }
+    if (!useLocal) { if (d) replaceData(d); else renderBanner(); }
+    drive.sig = sigOf(f); drive.ready = true; hideGate();
+    if (useLocal || !d) { await driveSave(); } else { markClean(); setStatus('saved'); }
+  } else {
+    drive.fileId = null; drive.ready = true; hideGate();
+    loadDraftIfEmpty();
+    await driveSave();
+  }
+  refreshFileLabel();
+}
+function loadDraftIfEmpty() { if (!data.projects.length && !data.tasks.length) loadDraft(); }
+/* First-time connect from the pill or Settings. Never overwrites Drive data without asking. */
+async function connectDrive() {
+  try { await ensureToken(true); }
+  catch (e) { toast('Google sign-in did not finish: ' + e.message); return; }
+  try {
+    drive.fileId = null;
+    const f = await driveFind();
+    const remote = f ? await driveRead(f.id) : null;
+    const filled = remote && (remote.projects.length || remote.tasks.length);
+    const screenHas = data.projects.length || data.tasks.length;
+    let act = 'over';
+    if (filled && !screenHas) act = 'load';
+    else if (filled) {
+      act = await modal('Google Drive already has data', h('p', { class: 'msg' }, 'Your Drive file contains ' + plural(remote.projects.length, 'project') + ' and ' + plural(remote.tasks.length, 'task') + '. Load it to work on it, or overwrite it with what is on screen now.'),
+        [{ id: null, label: 'Cancel' }, { id: 'over', label: 'Overwrite with screen data', cls: 'danger' }, { id: 'load', label: 'Load Drive data', cls: 'primary' }]);
+      if (!act) return;
+    }
+    drive.on = true; drive.ready = true; lsSet('pm_backend', 'drive'); hideGate();
+    if (f) { drive.fileId = f.id; lsSet('pm_drive_id', f.id); drive.sig = sigOf(f); }
+    if (act === 'load') { replaceData(remote); markClean(); setStatus('saved'); }
+    else await driveSave();
+    refreshFileLabel();
+    toast('Connected to Google Drive.');
+  } catch (e) {
+    drive.on = false; drive.ready = false;
+    console.error(e); toast('Could not connect to Google Drive: ' + e.message);
+  }
+}
+function disconnectDrive() {
+  drive.on = false; drive.ready = false; drive.token = null; drive.fileId = null; drive.sig = null; markClean();
+  lsSet('pm_backend', ''); lsSet('pm_drive_id', '');
+  fileState.handle = null; setStatus(hasFS ? 'nofile' : 'unsupported'); refreshFileLabel();
+  toast('Disconnected. Your file in Google Drive is untouched.');
+}
+/* Pick up changes made on another device when this one is idle. */
+async function checkRemote() {
+  if (!drive.on || !drive.ready || !drive.fileId || checking || saving || fileState.status !== 'saved' || document.hidden || ui.edit || document.querySelector('.dlg')) return;
+  const ae = document.activeElement;
+  if (ae && ((ae.closest && ae.closest('#ed')) || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
+  checking = true;
+  try {
+    const f = await driveMeta(drive.fileId);
+    if (!f || sigOf(f) === drive.sig) return;
+    if (fileState.status !== 'saved' || ui.edit) return;
+    const d = await driveRead(drive.fileId);
+    drive.sig = sigOf(f);
+    if (d) { replaceData(d); markClean(); setStatus('saved'); toast('Updated from Google Drive.'); }
+  } catch (e) {
+    if (e.needSignIn) setStatus('reconnect');
+  } finally { checking = false; }
 }
 
 /* ---------- rendering ---------- */
@@ -846,7 +1085,7 @@ function saveSettings() { lsSet('pm_settings', JSON.stringify(settings)); }
 function applyTheme() { document.documentElement.dataset.theme = settings.theme; }
 function wikiUrl(note) { return settings.template.replace('{vault}', encodeURIComponent(settings.vault)).replace('{note}', encodeURIComponent(note)); }
 let fileLabel = null;
-function refreshFileLabel() { if (fileLabel) fileLabel.value = fileState.handle ? fileState.handle.name : 'No file chosen'; }
+function refreshFileLabel() { if (fileLabel) fileLabel.value = drive.on ? 'Google Drive (' + DRIVE_FILE + ')' : fileState.handle ? fileState.handle.name : 'No file chosen'; }
 let vaultHandle = null;
 let refT;
 function refreshNotesLater() { clearTimeout(refT); refT = setTimeout(() => { syncNotes(); renderNotes(); }, 400); }
@@ -873,6 +1112,8 @@ function openSettings() {
     return h('label', {}, r, t[0].toUpperCase() + t.slice(1));
   });
   fileLabel = h('input', { type: 'text', readonly: true });
+  const gid = h('input', { type: 'text', value: settings.clientId || DEFAULT_CLIENT_ID });
+  gid.onchange = () => { const v = gid.value.trim(); settings.clientId = v === DEFAULT_CLIENT_ID ? '' : v; saveSettings(); drive.token = null; drive.needSignIn = false; };
   refreshFileLabel();
   const body = h('div', {},
     h('div', { class: 'hd' }, 'Obsidian'),
@@ -885,13 +1126,15 @@ function openSettings() {
       h('div', { class: 'line', style: 'margin-top:6px;align-items:center' }, pv, h('button', { class: 'gb', onclick: () => { tpl.value = DEF_TEMPLATE; tpl.oninput(); } }, 'Reset template'))),
     h('div', { class: 'hd' }, 'Appearance'),
     h('div', { class: 'rad' }, radios),
-    h('div', { class: 'hd' }, 'Data file'),
-    h('div', { class: 'fld' }, h('label', {}, hasFS ? 'Auto-saving to' : 'Auto-save is not available in this browser'), fileLabel),
+    h('div', { class: 'hd' }, 'Data storage'),
+    h('div', { class: 'fld' }, h('label', {}, (hasFS || drive.on) ? 'Auto-saving to' : 'Auto-save to a local file is not available in this browser'), fileLabel),
     h('div', { class: 'line' },
+      drive.on ? h('button', { class: 'btn', onclick: () => { disconnectDrive(); } }, 'Disconnect Google Drive') : h('button', { class: 'btn primary', onclick: connectDrive }, 'Use Google Drive'),
       h('button', { class: 'btn', onclick: chooseFile }, 'Choose save location'),
       h('button', { class: 'btn', onclick: loadJson }, 'Load JSON file'),
       h('button', { class: 'btn', onclick: downloadJson }, 'Download a copy')),
     h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Choose save location creates a file (or picks one) and saves what is on screen there. If the file already has data you will be asked whether to load it or overwrite it. To open data you already have, use Load JSON file.'),
+    h('div', { class: 'fld', style: 'margin-top:12px' }, h('label', {}, 'Google client ID (advanced)'), gid),
     h('div', { class: 'sub2', style: 'margin-top:14px' }, 'Project Manager ' + VERSION));
   modal('Settings', body, [{ id: 'ok', label: 'Close', cls: 'primary' }]);
 }
@@ -1104,18 +1347,31 @@ $('#bClear').onclick = clearTasks;
 $('#bSet').onclick = openSettings;
 $('#st').onclick = () => {
   const s = fileState.status;
-  if (s === 'nofile') fileChoice();
-  else if (s === 'unsupported') chooseFile();
+  if (s === 'nofile' || s === 'unsupported') fileChoice();
   else if (s === 'reconnect') reconnect();
+  else if (s === 'connecting') return;
   else save();
 };
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('#st').click(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) syncNotes(); });
-window.addEventListener('beforeunload', e => { syncNotes(); if (['unsaved', 'saving', 'error'].includes(fileState.status)) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) syncNotes(); else checkRemote(); });
+window.addEventListener('focus', () => checkRemote());
+window.addEventListener('online', () => { if (drive.on && fileState.status === 'error') save(); else checkRemote(); });
+setInterval(() => checkRemote(), 60000);
+window.addEventListener('beforeunload', e => { syncNotes(); if (['unsaved', 'saving', 'error', 'conflict'].includes(fileState.status) || (drive.on && drive.dirty && fileState.status === 'reconnect')) { e.preventDefault(); e.returnValue = ''; } });
 
 async function init() {
   applyTheme(); applyCols(); render(); renderNotes(); paintStatus();
   try { vaultHandle = (await idbGet('vault')) || null; } catch (e) { }
+  if (lsGet('pm_backend') === 'drive') {
+    drive.on = true; drive.fileId = lsGet('pm_drive_id') || null; drive.dirty = lsGet('pm_dirty') === '1';
+    setStatus('connecting');
+    try { await ensureToken(false); await driveOpen(); }
+    catch (e) {
+      if (e.needSignIn) { setStatus('reconnect'); showDriveGate(); }
+      else { console.error(e); setStatus('error'); showDriveGate(e.message, true); }
+    }
+    return;
+  }
   if (!hasFS) { loadDraft(); setStatus('unsupported'); return; }
   try {
     const hd = await idbGet('handle');
