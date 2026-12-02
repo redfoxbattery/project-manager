@@ -272,7 +272,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.8';
+const VERSION = 'v1.9';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -286,7 +286,7 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 
 let data = { projects: [], tasks: [] };
-const drive = { on: false, ready: false, token: null, exp: 0, needSignIn: false, fileId: null, sig: null, dirty: false };
+const drive = { on: false, ready: false, token: null, exp: 0, needSignIn: false, fileId: null, sig: null, dirty: false, base: null };
 let settings = Object.assign({ vault: 'Obsidian_Vault', template: DEF_TEMPLATE, theme: 'light' }, (() => { try { return JSON.parse(lsGet('pm_settings') || '{}'); } catch (e) { return {}; } })());
 let ui = { sel: 'urgent', edit: null, archOpen: false, noteFor: null };
 let fileState = { handle: null, status: 'nofile', time: null };
@@ -421,19 +421,118 @@ function payload() {
 }
 function normalize(o) {
   if (!o || !Array.isArray(o.projects) || !Array.isArray(o.tasks)) throw new Error('This file is not a Project Manager JSON file.');
-  const projects = o.projects.map(p => ({ id: String(p.id || uid()), parentId: p.parentId ? String(p.parentId) : null, name: String(p.name || 'Untitled'), priority: [0, 1, 2, 3].includes(p.priority) ? p.priority : 0, archived: !!p.archived, collapsed: !!p.collapsed, notes: String(p.notes || '') }));
+  const projects = o.projects.map(p => ({ id: String(p.id || uid()), parentId: p.parentId ? String(p.parentId) : null, name: String(p.name || 'Untitled'), priority: [0, 1, 2, 3].includes(p.priority) ? p.priority : 0, archived: !!p.archived, collapsed: !!p.collapsed, notes: String(p.notes || ''), u: Number(p.u) || 0 }));
   const ids = new Set(projects.map(p => p.id));
   projects.forEach(p => { if (p.parentId && (!ids.has(p.parentId) || p.parentId === p.id)) p.parentId = null; });
-  const tasks = o.tasks.filter(t => ids.has(String(t.projectId))).map(t => ({ id: String(t.id || uid()), projectId: String(t.projectId), parentId: t.parentId ? String(t.parentId) : null, text: String(t.text || ''), done: !!t.done, urgent: !!t.urgent, collapsed: !!t.collapsed }));
+  const tasks = o.tasks.filter(t => ids.has(String(t.projectId))).map(t => ({ id: String(t.id || uid()), projectId: String(t.projectId), parentId: t.parentId ? String(t.parentId) : null, text: String(t.text || ''), done: !!t.done, urgent: !!t.urgent, collapsed: !!t.collapsed, u: Number(t.u) || 0 }));
   const tmap = new Map(tasks.map(t => [t.id, t]));
   tasks.forEach(t => { if (t.parentId) { const par = tmap.get(t.parentId); if (!par || par.projectId !== t.projectId || par.parentId) t.parentId = null; } });
   return { projects, tasks };
 }
 function replaceData(d) {
-  data = d; ui.edit = null;
+  data = d; ui.edit = null; rebuildSnap();
   if (ui.sel !== 'urgent' && !proj(ui.sel)) ui.sel = 'urgent';
   render(); renderNotes();
 }
+
+/* ---------- change stamps and automatic merging (Google Drive) ----------
+   Every project and task carries u = when it last changed. When two devices have both changed since they last
+   synced, mergeData() combines them item by item and field by field, so nobody is asked which version to keep. */
+const PF = ['parentId', 'name', 'priority', 'archived', 'collapsed', 'notes'];
+const TF = ['projectId', 'parentId', 'text', 'done', 'urgent', 'collapsed'];
+let snap = new Map();
+const itemSig = (x, F) => JSON.stringify(F.map(f => x[f]));
+function rebuildSnap() { snap = new Map(); data.projects.forEach(p => snap.set('p' + p.id, itemSig(p, PF))); data.tasks.forEach(t => snap.set('t' + t.id, itemSig(t, TF))); }
+function stampChanges() {
+  const now = Date.now();
+  data.projects.forEach(p => { const k = 'p' + p.id, g = itemSig(p, PF); if (snap.get(k) !== g) { p.u = now; snap.set(k, g); } });
+  data.tasks.forEach(t => { const k = 't' + t.id, g = itemSig(t, TF); if (snap.get(k) !== g) { t.u = now; snap.set(k, g); } });
+}
+function mergeNotes(mv, tv, mNew) {
+  if (!mv) return tv; if (!tv) return mv;
+  const main = mNew ? mv : tv, other = mNew ? tv : mv;
+  if (main.includes(other.trim())) return main;
+  if (other.includes(main.trim())) return other;
+  return main + '\n\n--- These notes were edited on two devices at once. The other version is below. ---\n\n' + other;
+}
+function mergeItem(b, m, t, F) {
+  const r = { id: m.id }, mNew = (m.u || 0) >= (t.u || 0);
+  for (const f of F) {
+    const mv = m[f], tv = t[f], bv = b ? b[f] : undefined;
+    if (mv === tv) r[f] = mv;
+    else if (b && mv === bv) r[f] = tv;
+    else if (b && tv === bv) r[f] = mv;
+    else if (f === 'notes') r[f] = mergeNotes(mv, tv, mNew);
+    else r[f] = mNew ? mv : tv;
+  }
+  r.u = Math.max(m.u || 0, t.u || 0);
+  return r;
+}
+function mergeSide(B, M, T, F) {
+  const bm = new Map(B.map(x => [x.id, x])), mm = new Map(M.map(x => [x.id, x])), tm = new Map(T.map(x => [x.id, x]));
+  const same = (a, b) => F.every(f => a[f] === b[f]), out = new Map();
+  for (const id of new Set([...bm.keys(), ...mm.keys(), ...tm.keys()])) {
+    const b = bm.get(id), m = mm.get(id), t = tm.get(id);
+    if (m && t) out.set(id, mergeItem(b, m, t, F));
+    else if (m) { if (!b || !same(m, b)) out.set(id, m); }   /* deleted on the other device: gone unless I changed it */
+    else if (t) { if (!b || !same(t, b)) out.set(id, t); }   /* deleted here: gone unless they changed it */
+  }
+  return { out, bm, mm, tm };
+}
+function mergeOrder(Bl, Ml, Tl, keep) {
+  const bs = new Set(Bl), changedOrder = X => {
+    const xs = new Set(X);
+    return X.filter(i => bs.has(i) && keep.has(i)).join('\u0001') !== Bl.filter(i => xs.has(i) && keep.has(i)).join('\u0001');
+  };
+  const mine = changedOrder(Ml), first = mine ? Ml : Tl, second = mine ? Tl : Ml;
+  const res = first.filter(i => keep.has(i)), inFirst = new Set(first);
+  let lastShared = -1; second.forEach((i, k) => { if (inFirst.has(i) && keep.has(i)) lastShared = k; });
+  for (let k = 0; k < second.length; k++) {
+    const id = second[k]; if (!keep.has(id) || res.includes(id)) continue;
+    if (k > lastShared) { res.push(id); continue; }      /* added at the end of its list: stays at the end */
+    let at = 0;
+    for (let j = k - 1; j >= 0; j--) { const ix = res.indexOf(second[j]); if (ix >= 0) { at = ix + 1; break; } }
+    res.splice(at, 0, id);
+  }
+  keep.forEach(id => { if (!res.includes(id)) res.push(id); });
+  return res;
+}
+/* base = what both devices last agreed on (null if unknown), mine = this screen, theirs = what is in Drive now */
+function mergeData(base, mine, theirs) {
+  const B = base || { projects: [], tasks: [] };
+  const P = mergeSide(B.projects, mine.projects, theirs.projects, PF), K = mergeSide(B.tasks, mine.tasks, theirs.tasks, TF);
+  const from = (S, id) => S.tm.get(id) || S.mm.get(id) || S.bm.get(id);
+  let again = true;      /* an item that survives keeps its project and parent alive (an edit beats a delete) */
+  while (again) {
+    again = false;
+    const need = (S, id) => { if (id && !S.out.has(id)) { const x = from(S, id); if (x) { S.out.set(id, x); again = true; } } };
+    [...K.out.values()].forEach(t => { need(P, t.projectId); need(K, t.parentId); });
+    [...P.out.values()].forEach(p => need(P, p.parentId));
+  }
+  const keepP = new Set(P.out.keys()), keepT = new Set(K.out.keys());
+  const pIds = mergeOrder(B.projects.map(x => x.id), mine.projects.map(x => x.id), theirs.projects.map(x => x.id), keepP);
+  const tIds = mergeOrder(B.tasks.map(x => x.id), mine.tasks.map(x => x.id), theirs.tasks.map(x => x.id), keepT);
+  return normalize({ projects: pIds.map(i => P.out.get(i)), tasks: tIds.map(i => K.out.get(i)) });
+}
+const plainData = d => ({ projects: d.projects.map(x => ({ ...x })), tasks: d.tasks.map(x => ({ ...x })) });
+function setBase(d) { drive.base = plainData(d); try { lsSet('pm_base', JSON.stringify(drive.base)); } catch (e) { } }
+function clearBase() { drive.base = null; lsSet('pm_base', ''); }
+function keepPreMerge(m, t) { try { lsSet('pm_premerge', JSON.stringify({ at: new Date().toISOString(), mine: m, theirs: t })); } catch (e) { } }
+/* put merged data on screen without disturbing what the person is typing */
+function applyMerged(md) {
+  const e = ui.edit, pe = e && e.isNew ? e : null;
+  const keep = pe ? (pe.type === 'project' ? proj(pe.id) : taskById(pe.id)) : null;
+  const typed = e && e.read ? e.read() : null;
+  const sp = proj(ui.sel), oldNotes = sp ? sp.notes : null;
+  data = md;
+  if (keep) (pe.type === 'project' ? data.projects : data.tasks).push(keep);
+  if (ui.edit && !ui.edit.isNew && !(ui.edit.type === 'project' ? proj(ui.edit.id) : taskById(ui.edit.id))) ui.edit = null;
+  if (ui.sel !== 'urgent' && !proj(ui.sel)) ui.sel = 'urgent';
+  rebuildSnap(); render();
+  if (ui.edit && typed) { const i = document.querySelector('.editing input[type=text]'); if (i) { i.value = typed.text; i.focus(); } }
+  const np = proj(ui.sel); if (!np || np.notes !== oldNotes) renderNotes();
+}
+function flushNotesQuiet() { const p = proj(ui.noteFor); if (p && !ed.hidden) { const md = htmlToMd(ed); if (md !== p.notes) p.notes = md; } }
 
 /* ---------- save status & file handling ---------- */
 const CLK = coarse.matches ? 'Tap' : 'Click';
@@ -463,6 +562,7 @@ function paintStatus() {
   else bar.hidden = true;
 }
 function changed() {
+  stampChanges();
   lsSet('pm_draft', JSON.stringify(payload()));
   renderBanner();
   if (drive.on) {
@@ -701,16 +801,31 @@ function conflictDlg(title, msg, keepLabel, mineLabel) {
 function markClean() { drive.dirty = false; lsSet('pm_dirty', ''); }
 /* returns 'ok' | 'held' | 'loaded' */
 async function driveWrite() {
+  let merged = false;
   if (drive.fileId) {
     const f = await driveMeta(drive.fileId);
     if (!f) { drive.fileId = null; toast('The Drive file was missing, so a new one was created.'); }
     else if (sigOf(f) !== drive.sig) {
-      const act = await conflictDlg('Google Drive has newer changes', 'Another device saved to Google Drive after this screen last synced. Keep the Drive version (changes made here since then are lost), or overwrite Drive with what is on this screen.', 'Keep Drive version', 'Overwrite Drive');
-      if (!act) return 'held';
-      if (act === 'drive') { const d = await driveRead(drive.fileId); drive.sig = sigOf(f); if (d) replaceData(d); return 'loaded'; }
+      const T = await driveRead(drive.fileId);
+      drive.sig = sigOf(f);
+      if (T && (T.projects.length || T.tasks.length)) {
+        flushNotesQuiet();
+        const m = plainData(payload());
+        let md = null;
+        try { md = mergeData(drive.base, m, T); } catch (e) { console.error('merge failed', e); }
+        if (md) { keepPreMerge(m, T); applyMerged(md); merged = true; }
+        else {
+          const act = await conflictDlg('Google Drive has newer changes', 'Another device saved to Google Drive after this screen last synced and the two could not be combined automatically. Keep the Drive version (changes made here since then are lost), or overwrite Drive with what is on this screen.', 'Keep Drive version', 'Overwrite Drive');
+          if (!act) return 'held';
+          if (act === 'drive') { setBase(T); replaceData(T); return 'loaded'; }
+        }
+      }
     }
   }
-  await driveUpload(JSON.stringify(payload(), null, 2));
+  const pl = payload(), text = JSON.stringify(pl, null, 2), sent = plainData(pl);   /* copy now: what is uploaded is what becomes the base */
+  await driveUpload(text);
+  setBase(sent);
+  if (merged) toast('Combined your changes with changes from another device.');
   return 'ok';
 }
 async function driveSave() {
@@ -762,15 +877,21 @@ async function driveOpen() {
     let useLocal = false;
     if (drive.dirty) {
       let draft = null; try { draft = normalize(JSON.parse(lsGet('pm_draft') || 'null')); } catch (e) { }
-      if (draft && JSON.stringify(draft) !== JSON.stringify(d || { projects: [], tasks: [] })) {
-        const act = await conflictDlg('Unsynced changes on this device', 'This device has changes that never reached Google Drive. Use this device’s version (it replaces what is in Drive), or keep the Drive version (these changes are lost).', 'Keep Drive version', 'Use this device’s version');
-        if (!act) { showDriveGate('Choose which version to keep before continuing.', true); return; }
-        if (act === 'mine') { replaceData(draft); useLocal = true; }
+      if (draft && JSON.stringify(plainData(draft)) !== JSON.stringify(plainData(d || { projects: [], tasks: [] }))) {
+        let md = null;
+        if (d && (d.projects.length || d.tasks.length)) { try { md = mergeData(drive.base, draft, d); } catch (e) { console.error('merge failed', e); } }
+        else md = draft;
+        if (!md) {
+          const act = await conflictDlg('Unsynced changes on this device', 'This device has changes that never reached Google Drive and they could not be combined automatically. Use this device’s version (it replaces what is in Drive), or keep the Drive version (these changes are lost).', 'Keep Drive version', 'Use this device’s version');
+          if (!act) { showDriveGate('Choose which version to keep before continuing.', true); return; }
+          md = act === 'mine' ? draft : null;
+        } else if (d && md !== draft) { keepPreMerge(draft, d); toast('Combined this device’s offline changes with Drive.'); }
+        if (md) { replaceData(md); useLocal = true; }
       }
     }
     if (!useLocal) { if (d) replaceData(d); else renderBanner(); }
     drive.sig = sigOf(f); drive.ready = true; hideGate();
-    if (useLocal || !d) { await driveSave(); } else { markClean(); setStatus('saved'); }
+    if (useLocal || !d) { await driveSave(); } else { setBase(d); markClean(); setStatus('saved'); }
   } else {
     drive.fileId = null; drive.ready = true; hideGate();
     loadDraftIfEmpty();
@@ -792,13 +913,14 @@ async function connectDrive() {
     let act = 'over';
     if (filled && !screenHas) act = 'load';
     else if (filled) {
-      act = await modal('Google Drive already has data', h('p', { class: 'msg' }, 'Your Drive file contains ' + plural(remote.projects.length, 'project') + ' and ' + plural(remote.tasks.length, 'task') + '. Load it to work on it, or overwrite it with what is on screen now.'),
-        [{ id: null, label: 'Cancel' }, { id: 'over', label: 'Overwrite with screen data', cls: 'danger' }, { id: 'load', label: 'Load Drive data', cls: 'primary' }]);
+      act = await modal('Google Drive already has data', h('p', { class: 'msg' }, 'Your Drive file contains ' + plural(remote.projects.length, 'project') + ' and ' + plural(remote.tasks.length, 'task') + '. Combine both keeps everything from the screen and from Drive. Or load the Drive data, or overwrite it with what is on screen now.'),
+        [{ id: null, label: 'Cancel' }, { id: 'over', label: 'Overwrite Drive', cls: 'danger' }, { id: 'load', label: 'Load Drive data' }, { id: 'merge', label: 'Combine both', cls: 'primary' }]);
       if (!act) return;
     }
     drive.on = true; drive.ready = true; lsSet('pm_backend', 'drive'); hideGate();
     if (f) { drive.fileId = f.id; lsSet('pm_drive_id', f.id); drive.sig = sigOf(f); }
-    if (act === 'load') { replaceData(remote); markClean(); setStatus('saved'); }
+    if (act === 'load') { replaceData(remote); setBase(remote); markClean(); setStatus('saved'); }
+    else if (act === 'merge') { const m = plainData(payload()); keepPreMerge(m, remote); replaceData(mergeData(null, m, remote)); await driveSave(); }
     else await driveSave();
     refreshFileLabel();
     toast('Connected to Google Drive.');
@@ -808,7 +930,7 @@ async function connectDrive() {
   }
 }
 function disconnectDrive() {
-  drive.on = false; drive.ready = false; drive.token = null; drive.fileId = null; drive.sig = null; markClean();
+  drive.on = false; drive.ready = false; drive.token = null; drive.fileId = null; drive.sig = null; clearBase(); markClean();
   lsSet('pm_backend', ''); lsSet('pm_drive_id', '');
   fileState.handle = null; setStatus(hasFS ? 'nofile' : 'unsupported'); refreshFileLabel();
   toast('Disconnected. Your file in Google Drive is untouched.');
@@ -825,7 +947,7 @@ async function checkRemote(manual) {
     if (fileState.status !== 'saved' || ui.edit) return;
     const d = await driveRead(drive.fileId);
     drive.sig = sigOf(f);
-    if (d) { replaceData(d); markClean(); setStatus('saved'); toast('Updated from Google Drive.'); }
+    if (d) { replaceData(d); setBase(d); markClean(); setStatus('saved'); toast('Updated from Google Drive.'); }
   } catch (e) {
     if (e.needSignIn) setStatus('reconnect');
     else if (manual) toast(isNet(e) ? 'No connection. Try again when you are online.' : 'Could not sync: ' + e.message);
@@ -1379,6 +1501,8 @@ function openSettings() {
       h('button', { class: 'btn', onclick: chooseFile }, 'Choose save location'),
       h('button', { class: 'btn', onclick: loadJson }, 'Load JSON file'),
       h('button', { class: 'btn', onclick: downloadJson }, 'Download a copy')),
+    lsGet('pm_premerge') ? h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Drive changes from another device are now combined automatically. If a combine ever looks wrong, ',
+      h('a', { href: '#', onclick: e => { e.preventDefault(); const x = JSON.parse(lsGet('pm_premerge')); const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(x.mine, null, 2)], { type: 'application/json' })), download: 'project-manager-before-merge-' + x.at.slice(0, 10) + '.json' }); document.body.append(a); a.click(); a.remove(); } }, 'download this device\u2019s copy from just before the last combine'), '.') : null,
     h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Choose save location creates a file (or picks one) and saves what is on screen there. If the file already has data you will be asked whether to load it or overwrite it. To open data you already have, use Load JSON file.'),
     h('div', { class: 'fld', style: 'margin-top:12px' }, h('label', {}, 'Google client ID (advanced)'), gid),
     h('div', { class: 'sub2', style: 'margin-top:14px' }, 'Project Manager ' + VERSION));
@@ -1685,6 +1809,7 @@ async function init() {
   try { vaultHandle = (await idbGet('vault')) || null; } catch (e) { }
   if (lsGet('pm_backend') === 'drive') {
     drive.on = true; drive.fileId = lsGet('pm_drive_id') || null; drive.dirty = lsGet('pm_dirty') === '1';
+    try { drive.base = JSON.parse(lsGet('pm_base') || 'null'); } catch (e) { drive.base = null; }
     if (!navigator.onLine) { offlineStart(); return; }
     setStatus('connecting');
     try { await ensureToken(false); await driveOpen(); }
