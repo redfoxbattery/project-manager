@@ -2,8 +2,12 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Project Manager v1.2</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Project Manager</title>
 <style>
 :root[data-theme=light]{--bg:#fff;--pn:#fafaf8;--fg:#1f2023;--mu:#85857f;--bd:#ecece8;--bd2:#d6d6d0;--hv:#f4f4f1;--sel:#ebebe6;--ln:#2563eb;--mark:#fff1a8;--urg:#fdeaee;--urgH:#fbdfe5;--urgS:#f8d3db}
 :root[data-theme=dark]{--bg:#191919;--pn:#202020;--fg:#e8e6e3;--mu:#8f8d88;--bd:#2c2c2c;--bd2:#404040;--hv:#252525;--sel:#303030;--ln:#7db3ff;--mark:#6b5a00;--urg:#3a2429;--urgH:#43292f;--urgS:#4d2e35}
@@ -15,7 +19,7 @@ body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;backgro
 input,textarea,.ed,.ed *{-webkit-user-select:text;user-select:text}
 input[type=text],input[type=search],.ed{cursor:text}
 button,select,.cb,.arch,.rg .rh,.rg .rl,.pill{cursor:pointer}
-#app{display:flex;flex-direction:column;height:100vh}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
 button,input,select{font:inherit;color:var(--fg)}
 button{border:0;background:transparent;padding:0}
 input[type=text],input[type=search],select{background:var(--bg);border:1px solid var(--bd2);border-radius:8px;height:34px;padding:0 10px}
@@ -38,6 +42,7 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .cog{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:8px;color:var(--mu)}
 .cog:hover{background:var(--hv);color:var(--fg)}
 .cog svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .cols{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:var(--w1,300px) 7px var(--w2,420px) 7px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .col{padding:18px 14px 18px 18px;overflow:auto;min-width:0}
 #colN{display:flex;flex-direction:column;overflow:hidden;padding-right:20px}
@@ -149,6 +154,79 @@ mark{background:var(--mark);color:inherit;border-radius:2px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30}
 .tst{display:flex;gap:14px;align-items:center;background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:10px}
 .tst button{height:26px;padding:0 10px;border:1px solid currentColor;border-radius:6px;color:var(--bg)}
+.more[aria-expanded=true]{background:var(--sel);color:var(--fg)}
+.mback{position:fixed;inset:0;z-index:24}
+.mback.sheet{background:rgba(0,0,0,.38)}
+.menu{position:fixed;z-index:25;min-width:200px;background:var(--bg);border:1px solid var(--bd2);border-radius:10px;padding:4px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;border-radius:6px;text-align:left;white-space:nowrap}
+.menu button:hover,.menu button:focus-visible{background:var(--hv);outline:none}
+.menu button .ic{color:var(--mu)}
+.menu button.danger,.menu button.danger .ic{color:#c0332b}
+.menu .msep{height:1px;background:var(--bd);margin:4px 2px}
+.menu.sheet{left:0;right:0;bottom:0;top:auto;border:0;border-radius:16px 16px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.menu.sheet button{height:48px;font-size:15px;padding:0 14px}
+.menu.sheet .ic svg{width:18px;height:18px}
+.tabs{display:none}
+html,body{overscroll-behavior-y:contain}
+.col{overscroll-behavior-y:contain}
+.bar{display:none}
+.ptr{position:absolute;top:0;left:50%;transform:translate(-50%,-44px);opacity:0;z-index:4;pointer-events:none;background:var(--fg);color:var(--bg);padding:6px 14px;border-radius:16px;font-size:12.5px;white-space:nowrap}
+.ptr.rel{transition:transform .2s,opacity .2s}
+.mobOnly{display:none}
+body.kb .tabs{display:none}
+body.kbn .ban{display:none}
+@media (hover:none),(max-width:760px){
+  .acts{position:static;transform:none;opacity:1;pointer-events:auto;padding-left:0;background:none!important;flex:none}
+  .item:hover .uflag{visibility:visible}
+  .more{width:36px;height:36px}
+}
+@media (max-width:760px){
+  body{font-size:15px}
+  .ban{padding:10px 12px 8px}
+  .r1{margin-bottom:8px}
+  .r1{gap:10px}
+  .ttl{font-size:15px;white-space:nowrap;flex:none}
+  .pill{padding:6px 12px;font-size:12px;gap:8px;text-align:left;min-width:0;line-height:1.3}
+  .r2{flex-wrap:wrap;gap:6px 10px}
+  .stat{font-size:12.5px}
+  .stat b{font-size:13px;margin-left:4px}
+  .gb{padding:0 8px;font-size:13px}
+  #q{order:9;flex:1 1 100%}
+  #bClear{margin-left:auto}
+  .cols{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+  .cols::-webkit-scrollbar{display:none}
+  .rz{display:none}
+  .col,#colN{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;padding:14px 10px}
+  .item{min-height:44px}
+  .item.sub{min-height:40px}
+  .cb{width:22px;height:22px}
+  .chev{width:28px;height:32px}
+  .grip{width:28px;height:36px}
+  .res,.gate{padding:14px 12px}
+  #toast{bottom:68px;width:calc(100% - 24px);max-width:480px}
+  .stage{overflow:hidden}
+  .mobOnly{display:block}
+  #tlist .item{touch-action:pan-y}
+  .item.sw-in,.item.sw-out{background:var(--sel)}
+  .item.sw-in{box-shadow:inset 4px 0 0 var(--ln)}
+  .item.sw-out{box-shadow:inset -4px 0 0 var(--ln)}
+  .bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--bd);font-size:12.5px;color:var(--fg)}
+  .bar span{flex:1;line-height:1.35}
+  .bar .btn{height:32px;padding:0 12px;flex:none}
+  .tb{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;margin-bottom:8px;padding-bottom:2px}
+  .tb::-webkit-scrollbar{display:none}
+  .tb button{flex:none;height:36px;min-width:36px}
+  .tb .sp{flex:none}
+  .back{align-items:flex-end}
+  .dlg{width:100%;max-width:none;max-height:88vh;max-height:88dvh;border-radius:16px 16px 0 0;border-bottom:0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+  .gate .dlg{width:min(520px,94vw);border-radius:14px;border-bottom:1px solid var(--bd)}
+  .ft{flex-wrap:wrap}
+  .ft .btn{flex:1 1 auto;height:42px}
+  .menu.sheet{max-height:82vh;max-height:82dvh;overflow:auto}
+  .tabs{display:flex;border-top:1px solid var(--bd);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+  .tabs button{flex:1;height:50px;color:var(--mu);font-weight:600;font-size:13.5px;border-top:3px solid transparent}
+  .tabs button.on{color:var(--fg);border-top-color:var(--fg)}
+}
 </style>
 </head>
 <body>
@@ -167,6 +245,8 @@ mark{background:var(--mark);color:inherit;border-radius:2px}
       <button class="cog" id="bSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
   </header>
+  <div class="bar" id="bar" hidden></div>
+  <div class="stage">
   <main class="cols" id="cols">
     <section class="col" id="colP"><div class="ch"><span>Projects</span><span class="hb"><button class="ib" id="pSort" title="Sort projects by priority (green, yellow, red, none)" aria-label="Sort projects by priority"></button><button class="ib" id="pExp" title="Expand all sub-projects" aria-label="Expand all sub-projects"></button><button class="ib" id="pCol" title="Hide all sub-projects" aria-label="Hide all sub-projects"></button></span></div><div id="plist"></div></section>
     <div class="rz" data-i="0" title="Drag to resize. Double-click to reset."></div>
@@ -179,15 +259,20 @@ mark{background:var(--mark);color:inherit;border-radius:2px}
       <div class="empty" id="nNone" hidden>Select a project to see its notes.</div>
       <div class="hint" id="nHint">Ctrl+click a link to open it. Notes are saved as Markdown.</div>
     </section>
-    <div class="res" id="res" hidden></div>
-    <div class="gate" id="gate" hidden></div>
   </main>
+  <div class="ptr" id="ptr" aria-hidden="true"></div>
+  <div class="res" id="res" hidden></div>
+  <div class="gate" id="gate" hidden></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button data-i="0" class="on" aria-label="Projects">Projects</button><button data-i="1" aria-label="Tasks">Tasks</button><button data-i="2" aria-label="Notes">Notes</button>
+  </nav>
 </div>
 <div id="modalRoot"></div>
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.6';
+const VERSION = 'v1.8';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -238,11 +323,61 @@ const P = {
   restore: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
   expand: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
   collapse: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  indent: '<path d="M3 6h18"/><path d="M11 12h10"/><path d="M3 18h18"/><path d="m3 9 3 3-3 3"/>',
+  outdent: '<path d="M3 6h18"/><path d="M11 12h10"/><path d="M3 18h18"/><path d="m6 9-3 3 3 3"/>',
+  more: '<circle class="f" cx="5" cy="12" r="1.8"/><circle class="f" cx="12" cy="12" r="1.8"/><circle class="f" cx="19" cy="12" r="1.8"/>',
   sort: '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/>'
 };
 function ico(n) { const s = document.createElement('span'); s.className = 'ic'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; return s; }
 function ib(n, title, fn, cls) {
   return h('button', { class: 'ib ' + (cls || ''), title, 'aria-label': title, onclick: e => { e.stopPropagation(); fn(e); } }, ico(n));
+}
+/* ---------- three-dot action menu: dropdown on desktop, bottom sheet on phones ---------- */
+const mq = window.matchMedia('(max-width:760px)');
+const coarse = window.matchMedia('(pointer:coarse)');
+const isMobile = () => mq.matches;
+let openM = null;
+function closeMenu(refocus) {
+  if (!openM) return;
+  const m = openM; openM = null;
+  m.back.remove(); m.menu.remove(); m.btn.removeAttribute('aria-expanded');
+  document.removeEventListener('keydown', m.kd, true);
+  if (refocus && m.btn.isConnected) m.btn.focus();
+}
+function openMenu(btn, items) {
+  const was = openM && openM.btn === btn;
+  closeMenu(false);
+  if (was) return;
+  const list = items.filter(Boolean), sheet = isMobile();
+  const run = fn => () => { closeMenu(false); fn(); };
+  const menu = h('div', { class: 'menu' + (sheet ? ' sheet' : ''), role: 'menu' },
+    list.map(it => it.sep ? h('div', { class: 'msep', role: 'separator' })
+      : h('button', { class: it.danger ? 'danger' : '', role: 'menuitem', onclick: run(it.fn) }, ico(it.icon), it.label)));
+  const back = h('div', { class: 'mback' + (sheet ? ' sheet' : ''), onclick: e => { e.stopPropagation(); closeMenu(true); } });
+  document.body.append(back, menu);
+  if (!sheet) {
+    const r = btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+    let top = r.bottom + 4; if (top + mh > innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+    menu.style.top = top + 'px'; menu.style.left = Math.max(8, Math.min(r.right - mw, innerWidth - mw - 8)) + 'px';
+  }
+  const btns = [...menu.querySelectorAll('button')];
+  const kd = e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); const i = btns.indexOf(document.activeElement), d = e.key === 'ArrowDown' ? 1 : -1;
+      btns[(i + d + btns.length) % btns.length].focus();
+    }
+  };
+  document.addEventListener('keydown', kd, true);
+  btn.setAttribute('aria-expanded', 'true');
+  openM = { menu, back, btn, kd };
+  if (btns[0]) btns[0].focus();
+}
+function moreBtn(getItems) {
+  const b = h('button', { class: 'ib more', title: 'More actions', 'aria-label': 'More actions', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); openMenu(b, getItems()); } }, ico('more'));
+  return b;
 }
 function chevBtn(open, label, fn) {
   return h('button', { class: 'chev' + (open ? ' open' : ''), title: label, 'aria-label': label, 'aria-expanded': open ? 'true' : 'false', onclick: e => { e.stopPropagation(); fn(); } }, ico('chev'));
@@ -262,6 +397,19 @@ const tasksOf = pid => data.tasks.filter(t => t.projectId === pid);
 const topTasks = pid => data.tasks.filter(t => t.projectId === pid && !t.parentId);
 const subTasks = id => data.tasks.filter(t => t.parentId === id);
 const taskById = id => data.tasks.find(t => t.id === id);
+const sibsOf = (kind, it) => kind === 'project'
+  ? data.projects.filter(x => (x.parentId || null) === (it.parentId || null) && !!x.archived === !!it.archived)
+  : data.tasks.filter(x => x.projectId === it.projectId && (x.parentId || null) === (it.parentId || null));
+function canMove(kind, it, dir) { const l = sibsOf(kind, it); return !!l[l.indexOf(it) + dir]; }
+function moveBy(kind, it, dir) {
+  const arr = kind === 'project' ? data.projects : data.tasks, l = sibsOf(kind, it), o = l[l.indexOf(it) + dir];
+  if (!o) return;
+  const a = arr.indexOf(it), b = arr.indexOf(o); arr[a] = o; arr[b] = it;
+  changed(); render();
+}
+const moveItems = (kind, it) => [
+  canMove(kind, it, -1) ? { icon: 'up', label: 'Move up', fn: () => moveBy(kind, it, -1) } : null,
+  canMove(kind, it, 1) ? { icon: 'down', label: 'Move down', fn: () => moveBy(kind, it, 1) } : null];
 function urgentTasks() { const ids = activeIds(); return data.tasks.filter(t => !t.parentId && t.urgent && !t.done && ids.has(t.projectId)); }
 function payload() {
   const pe = ui.edit && ui.edit.isNew ? ui.edit : null;
@@ -288,6 +436,7 @@ function replaceData(d) {
 }
 
 /* ---------- save status & file handling ---------- */
+const CLK = coarse.matches ? 'Tap' : 'Click';
 const fmt = d => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
 function setStatus(s) { fileState.status = s; if (s === 'saved') fileState.time = new Date(); paintStatus(); }
 function paintStatus() {
@@ -296,17 +445,22 @@ function paintStatus() {
     saved: ['#2f7d32', '\u2713', 'Saved to ' + nm + ' at ' + fmt(fileState.time)],
     saving: ['#b26a00', '\u27F3', 'Saving\u2026'],
     unsaved: ['#b26a00', '\u25CF', 'Unsaved changes'],
-    nofile: ['#c0332b', '\u26A0', 'No file chosen. Click to choose where to save'],
-    reconnect: ['#b26a00', '\u26A0', drive.on ? 'Click to sign in to Google Drive' : 'Click to reconnect ' + nm],
+    nofile: ['#c0332b', '\u26A0', 'No file chosen. ' + CLK + ' to choose where to save'],
+    reconnect: ['#b26a00', '\u26A0', drive.on ? CLK + ' to sign in to Google Drive' : CLK + ' to reconnect ' + nm],
     connecting: ['#b26a00', '\u27F3', 'Connecting to Google Drive\u2026'],
-    conflict: ['#c0332b', '\u26A0', 'Drive has newer changes. Click to resolve'],
-    error: ['#c0332b', '\u2715', 'Save failed. Click to retry'],
-    unsupported: ['#c0332b', '\u2715', 'No storage chosen. Click for options']
+    conflict: ['#c0332b', '\u26A0', 'Drive has newer changes. ' + CLK + ' to resolve'],
+    error: ['#c0332b', '\u2715', 'Save failed. ' + CLK + ' to retry'],
+    offline: ['#6b6b66', '\u25CC', 'Offline. Changes are kept on this device'],
+    unsupported: ['#c0332b', '\u2715', 'No storage chosen. ' + CLK + ' for options']
   }[s];
   const b = $('#st');
   b.style.background = M[0];
   b.replaceChildren(h('span', { class: 'dot' }, M[1]), h('span', {}, M[2]));
   b.title = M[2];
+  const bar = $('#bar');
+  if (drive.on && s === 'reconnect') { bar.replaceChildren(h('span', {}, 'Signed out of Google Drive. Your changes are kept on this device until you sign in.'), h('button', { class: 'btn', onclick: () => reconnect() }, 'Sign in')); bar.hidden = false; }
+  else if (s === 'offline') { bar.replaceChildren(h('span', {}, 'Offline. Changes are kept on this device and sync when you are back online.')); bar.hidden = false; }
+  else bar.hidden = true;
 }
 function changed() {
   lsSet('pm_draft', JSON.stringify(payload()));
@@ -660,21 +814,66 @@ function disconnectDrive() {
   toast('Disconnected. Your file in Google Drive is untouched.');
 }
 /* Pick up changes made on another device when this one is idle. */
-async function checkRemote() {
-  if (!drive.on || !drive.ready || !drive.fileId || checking || saving || fileState.status !== 'saved' || document.hidden || ui.edit || document.querySelector('.dlg')) return;
+async function checkRemote(manual) {
+  if (!drive.on || !drive.ready || !drive.fileId || checking || saving || fileState.status !== 'saved' || document.hidden || ui.edit || document.querySelector('.dlg')) { if (manual) toast('Finish what you are editing, then pull down again.'); return; }
   const ae = document.activeElement;
-  if (ae && ((ae.closest && ae.closest('#ed')) || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
+  if (ae && ((ae.closest && ae.closest('#ed')) || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) { if (manual) toast('Finish what you are editing, then pull down again.'); return; }
   checking = true;
   try {
     const f = await driveMeta(drive.fileId);
-    if (!f || sigOf(f) === drive.sig) return;
+    if (!f || sigOf(f) === drive.sig) { if (manual) toast('Already up to date.'); return; }
     if (fileState.status !== 'saved' || ui.edit) return;
     const d = await driveRead(drive.fileId);
     drive.sig = sigOf(f);
     if (d) { replaceData(d); markClean(); setStatus('saved'); toast('Updated from Google Drive.'); }
   } catch (e) {
     if (e.needSignIn) setStatus('reconnect');
+    else if (manual) toast(isNet(e) ? 'No connection. Try again when you are online.' : 'Could not sync: ' + e.message);
   } finally { checking = false; }
+}
+const isNet = e => !navigator.onLine || e instanceof TypeError || /reach Google|Failed to fetch|NetworkError|Load failed/i.test((e && e.message) || '');
+let opening = false, silentBusy = false, refreshing = false;
+/* Start-up (or retry) of the Drive session. Offline or flaky network: show this device's copy and wait. */
+function offlineStart() { loadDraft(); drive.ready = false; hideGate(); setStatus('offline'); }
+async function retryOpen(manual) {
+  if (!drive.on || drive.ready || opening) return;
+  opening = true;
+  try { setStatus('connecting'); await ensureToken(false); await driveOpen(); }
+  catch (e) {
+    if (e.needSignIn) { setStatus('reconnect'); showDriveGate(); }
+    else if (isNet(e)) { setStatus('offline'); if (manual) toast('Still offline.'); }
+    else { console.error(e); setStatus('error'); showDriveGate(e.message, true); }
+  } finally { opening = false; }
+}
+/* When the app comes back to the screen signed out, try Google's silent sign-in before asking for a tap. */
+async function trySilent() {
+  if (!drive.on || silentBusy || document.hidden || !navigator.onLine || fileState.status !== 'reconnect') return;
+  silentBusy = true; drive.needSignIn = false;
+  try {
+    await ensureToken(false); hideGate();
+    if (!drive.ready) await driveOpen();
+    else if (drive.dirty) { setStatus('saving'); await driveSave(); }
+    else { setStatus('saved'); checkRemote(); }
+  } catch (e) {
+    if (!e.needSignIn) setStatus(drive.ready ? 'error' : (isNet(e) ? 'offline' : 'error'));
+  } finally { silentBusy = false; }
+}
+/* Renew the hourly token a few minutes early while the app is open, so a tap is rarely needed. */
+function refreshTokenSoon() {
+  if (!drive.on || !drive.token || document.hidden || !navigator.onLine || refreshing || drive.exp - Date.now() > 6 * 60000) return;
+  refreshing = true; requestToken(false).catch(() => { }).finally(() => { refreshing = false; });
+}
+/* Pull-down gesture and menu items call this. */
+async function syncNow() {
+  if (!drive.on) {
+    if (fileState.handle) { await save(); toast('Saved.'); } else toast('Nothing to sync. Choose Google Drive in Settings to keep devices in step.');
+    return;
+  }
+  if (!drive.ready) { if (!navigator.onLine) { toast('Still offline.'); return; } return retryOpen(true); }
+  const s = fileState.status;
+  if (s === 'reconnect') return driveSignIn();
+  if (s === 'unsaved' || s === 'error' || s === 'conflict') return save();
+  return checkRemote(true);
 }
 
 /* ---------- rendering ---------- */
@@ -692,13 +891,13 @@ function renderBanner() {
   $('#cU').classList.toggle('hot', u > 0);
 }
 function addBtn(label, fn) { return h('button', { class: 'add', 'aria-label': label, title: label, onclick: fn }, '+'); }
-function focusEdit(keep) { const f = document.querySelector('.editing input[type=text]'); if (f) { f.focus(); if (keep) { const n = f.value.length; f.setSelectionRange(n, n); } else f.select(); } }
+function focusEdit(keep) { const f = document.querySelector('.editing input[type=text]'); if (f) { f.focus(); if (isMobile()) { try { f.scrollIntoView({ block: 'center' }); } catch (e) { } } if (keep) { const n = f.value.length; f.setSelectionRange(n, n); } else f.select(); } }
 
 /* projects */
 function renderProjects() {
   const box = $('#plist'); box.replaceChildren();
   const u = urgentTasks().length;
-  box.append(h('div', { class: 'item proj clk urgRow' + (ui.sel === 'urgent' ? ' sel' : ''), onclick: () => select('urgent') },
+  box.append(h('div', { class: 'item proj clk urgRow' + (ui.sel === 'urgent' ? ' sel' : ''), onclick: () => pick('urgent') },
     spacer(), ico('flag'), h('span', { class: 'n' }, 'Urgent tasks'), h('span', { class: 'cnt' }, u)));
   const roots = data.projects.filter(p => !p.archived && (!p.parentId || !proj(p.parentId) || proj(p.parentId).archived));
   roots.forEach(p => box.append(projNode(p, false)));
@@ -721,16 +920,19 @@ function projRow(p, archived, nKids) {
   if (ui.edit && ui.edit.type === 'project' && ui.edit.id === p.id) return projEditRow(p);
   const lead = nKids ? chevBtn(!p.collapsed, p.collapsed ? 'Show sub-projects' : 'Hide sub-projects', () => { p.collapsed = !p.collapsed; changed(); render(); }) : spacer();
   const pend = pendingIn(p);
-  return h('div', { class: 'item proj clk' + (ui.sel === p.id ? ' sel' : ''), onclick: () => select(p.id), ondblclick: archived ? null : dbl(() => startEdit({ type: 'project', id: p.id, isNew: false })) },
+  return h('div', { class: 'item proj clk' + (ui.sel === p.id ? ' sel' : ''), onclick: () => pick(p.id), ondblclick: archived ? null : dbl(() => startEdit({ type: 'project', id: p.id, isNew: false })) },
     lead, h('span', {}, PRI[p.priority]), h('span', { class: 'n' }, p.name),
     h('span', { class: 'cnt' + (pend ? '' : ' z'), title: plural(pend, 'pending task') + (descProjects(p.id).length ? ' (including sub-projects)' : '') }, pend),
     h('span', { class: 'acts' },
-      archived ? [ib('restore', 'Restore', () => restoreProject(p)), ib('trash', 'Delete', () => delProject(p))]
-        : [ib('plus', 'Add sub-project', () => addProject(p.id)),
-        ib('pencil', 'Edit', () => startEdit({ type: 'project', id: p.id, isNew: false })),
-        ib('archive', 'Archive', () => archiveProject(p)),
-        ib('trash', 'Delete', () => delProject(p)),
-        h('span', { class: 'grip', title: 'Drag to reorder', 'data-grip': '1' }, ico('grip'))]));
+      moreBtn(() => archived
+        ? [{ icon: 'restore', label: 'Restore', fn: () => restoreProject(p) }, { icon: 'trash', label: 'Delete', danger: true, fn: () => delProject(p) }]
+        : [{ icon: 'plus', label: 'Add sub-project', fn: () => addProject(p.id) },
+          { icon: 'pencil', label: 'Edit', fn: () => startEdit({ type: 'project', id: p.id, isNew: false }) },
+          ...moveItems('project', p),
+          { icon: 'archive', label: 'Archive', fn: () => archiveProject(p) },
+          { sep: true },
+          { icon: 'trash', label: 'Delete', danger: true, fn: () => delProject(p) }]),
+      archived ? null : h('span', { class: 'grip', title: 'Drag to reorder', 'data-grip': '1' }, ico('grip'))));
 }
 function projEditRow(p) {
   const isNew = ui.edit.isNew;
@@ -764,6 +966,7 @@ function renderTasks() {
   if (!L.length) box.append(h('div', { class: 'empty' }, 'No tasks yet.'));
   L.forEach(t => box.append(taskBlock(t, false)));
   box.append(addBtn('Add task', addTask));
+  box.append(h('div', { class: 'hint mobOnly' }, 'Swipe a task right to make it a sub-task of the task above. Swipe a sub-task left to bring it back out. Pull down on Projects or Tasks to sync.'));
 }
 function taskBlock(t, inUrgent) {
   const subs = subTasks(t.id);
@@ -786,12 +989,18 @@ function taskItem(t, inUrgent, isSub, subs) {
     subs.length ? h('span', { class: 'mini' }, doneN + '/' + subs.length) : null,
     (!isSub && t.urgent) ? h('span', { class: 'uflag', 'aria-label': 'Urgent' }, ico('flag')) : null,
     h('span', { class: 'acts' },
-      isSub ? null : ib('plus', 'Add sub-task', () => addSubTask(t)),
-      isSub ? null : ib('flag', t.urgent ? 'Remove urgent flag' : 'Flag as urgent', () => { t.urgent = !t.urgent; changed(); render(); }, t.urgent ? 'on' : ''),
-      ib('pencil', 'Edit', () => startEdit({ type: 'task', id: t.id, isNew: false })),
-      ib('trash', 'Delete', () => delTask(t)),
+      moreBtn(() => [
+        isSub ? null : { icon: 'plus', label: 'Add sub-task', fn: () => addSubTask(t) },
+        isSub ? null : { icon: 'flag', label: t.urgent ? 'Remove urgent flag' : 'Flag as urgent', fn: () => { t.urgent = !t.urgent; changed(); render(); } },
+        { icon: 'pencil', label: 'Edit', fn: () => startEdit({ type: 'task', id: t.id, isNew: false }) },
+        !inUrgent && !isSub && canIndent(t) ? { icon: 'indent', label: 'Indent (make sub-task)', fn: () => indentTask(t, true) } : null,
+        !inUrgent && isSub ? { icon: 'outdent', label: 'Outdent (make task)', fn: () => outdentTask(t, true) } : null,
+        ...(inUrgent ? [] : moveItems('task', t)),
+        { sep: true },
+        { icon: 'trash', label: 'Delete', danger: true, fn: () => delTask(t) }]),
       inUrgent ? null : h('span', { class: 'grip', title: 'Drag to reorder', 'data-grip': '1' }, ico('grip'))));
   if (isSub && !inUrgent) dnd(row, 'task', t.id);
+  if (!inUrgent) swipeRow(row, t, isSub);
   return row;
 }
 function taskEditRow(t, isSub) {
@@ -884,8 +1093,9 @@ function addSubTask(par) {
   ui.edit = { type: 'task', id: t.id, isNew: true };
   render(); focusEdit();
 }
-function afterReparent(t) { ui.edit = { type: 'task', id: t.id, isNew: !!(ui.edit && ui.edit.isNew) }; changed(); render(); focusEdit(true); }
-function indentTask(t) {
+function afterReparent(t, quiet) { if (quiet) { changed(); render(); return; } ui.edit = { type: 'task', id: t.id, isNew: !!(ui.edit && ui.edit.isNew) }; changed(); render(); focusEdit(true); }
+const canIndent = t => { if (t.parentId || subTasks(t.id).length) return false; const sibs = topTasks(t.projectId); return sibs.indexOf(t) > 0; };
+function indentTask(t, quiet) {
   if (t.parentId) return;
   if (ui.sel === 'urgent') { toast('Open the project to change task levels.'); return; }
   if (subTasks(t.id).length) { toast('This task has sub-tasks. Sub-tasks go one level deep.'); return; }
@@ -895,13 +1105,13 @@ function indentTask(t) {
   const mine = data.tasks.indexOf(t); let last = mine;
   data.tasks.forEach((x, k) => { if (x !== t && x.parentId === prev.id && k > last) last = k; });
   if (last > mine) { data.tasks.splice(mine, 1); data.tasks.splice(last, 0, t); }
-  afterReparent(t);
+  afterReparent(t, quiet);
 }
-function outdentTask(t) {
+function outdentTask(t, quiet) {
   if (!t.parentId) return;
   const par = taskById(t.parentId); t.parentId = null;
   if (par) { data.tasks.splice(data.tasks.indexOf(t), 1); data.tasks.splice(data.tasks.indexOf(par) + 1, 0, t); }
-  afterReparent(t);
+  afterReparent(t, quiet);
 }
 const PRI_RANK = { 1: 0, 2: 1, 3: 2, 0: 3 };
 function sortProjects() {
@@ -932,6 +1142,38 @@ function select(id) {
   render(); renderNotes();
 }
 function toggle(t) { t.done = !t.done; changed(); render(); }
+/* choosing a project from the list (or a search hit) also moves to its tasks on phones */
+function pick(id) { select(id); if (isMobile()) goPane(1); }
+
+/* Swipe a task row on a touch screen: right = indent under the task above, left = outdent a sub-task.
+   A swipe that starts on a task row belongs to the row; swipe from anywhere else to change pane. */
+function swipeRow(row, t, isSub) {
+  let x0 = 0, y0 = 0, dx = 0, mode = 'no';
+  const clear = () => { row.style.transform = ''; row.style.transition = ''; row.classList.remove('sw-in', 'sw-out'); };
+  row.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('button,input,select,.acts,.editing')) { mode = 'no'; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; mode = 'wait';
+  }, { passive: true });
+  row.addEventListener('touchmove', e => {
+    if (mode === 'no') return;
+    dx = e.touches[0].clientX - x0; const dy = e.touches[0].clientY - y0;
+    if (mode === 'wait') {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.4) mode = 'h';
+      else if (Math.abs(dy) > 10) { mode = 'no'; return; }
+      else return;
+    }
+    row.style.transform = 'translateX(' + Math.max(-70, Math.min(70, dx * .6)) + 'px)';
+    row.classList.toggle('sw-in', dx > 60 && !isSub); row.classList.toggle('sw-out', dx < -60 && isSub);
+  }, { passive: true });
+  const end = () => {
+    const was = mode, d = dx; mode = 'no'; clear();
+    if (was !== 'h') return;
+    if (d > 60) { if (isSub) toast('Sub-tasks go one level deep.'); else indentTask(t, true); }
+    else if (d < -60) { if (isSub) outdentTask(t, true); else toast('Already a top-level task.'); }
+  };
+  row.addEventListener('touchend', end);
+  row.addEventListener('touchcancel', () => { mode = 'no'; clear(); });
+}
 
 /* ---------- drag and drop ---------- */
 function clearDrop() { document.querySelectorAll('.dropBefore,.dropAfter,.dropInto').forEach(e => e.classList.remove('dropBefore', 'dropAfter', 'dropInto')); }
@@ -1082,7 +1324,7 @@ async function clearTasks() {
 
 /* ---------- settings ---------- */
 function saveSettings() { lsSet('pm_settings', JSON.stringify(settings)); }
-function applyTheme() { document.documentElement.dataset.theme = settings.theme; }
+function applyTheme() { document.documentElement.dataset.theme = settings.theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = { light: '#ffffff', dark: '#191919', sepia: '#f6efdf' }[settings.theme] || '#ffffff'; }
 function wikiUrl(note) { return settings.template.replace('{vault}', encodeURIComponent(settings.vault)).replace('{note}', encodeURIComponent(note)); }
 let fileLabel = null;
 function refreshFileLabel() { if (fileLabel) fileLabel.value = drive.on ? 'Google Drive (' + DRIVE_FILE + ')' : fileState.handle ? fileState.handle.name : 'No file chosen'; }
@@ -1126,6 +1368,10 @@ function openSettings() {
       h('div', { class: 'line', style: 'margin-top:6px;align-items:center' }, pv, h('button', { class: 'gb', onclick: () => { tpl.value = DEF_TEMPLATE; tpl.oninput(); } }, 'Reset template'))),
     h('div', { class: 'hd' }, 'Appearance'),
     h('div', { class: 'rad' }, radios),
+    /^https?:$/.test(location.protocol) ? h('div', {}, h('div', { class: 'hd' }, 'Install on this device'),
+      standalone() ? h('div', { class: 'sub2' }, 'You are using the installed app.')
+        : installEv ? h('div', { class: 'line' }, h('button', { class: 'btn primary', onclick: async () => { const ev = installEv; installEv = null; ev.prompt(); try { await ev.userChoice; } catch (e) { } } }, 'Install app'))
+          : h('div', { class: 'sub2' }, 'To install, open your browser menu and choose Install app (or Add to Home screen). It then opens full screen and starts even when offline.')) : null,
     h('div', { class: 'hd' }, 'Data storage'),
     h('div', { class: 'fld' }, h('label', {}, (hasFS || drive.on) ? 'Auto-saving to' : 'Auto-save to a local file is not available in this browser'), fileLabel),
     h('div', { class: 'line' },
@@ -1213,15 +1459,17 @@ function renderNotes() {
   ed.hidden = none; $('#tb').hidden = none; $('#nHint').hidden = none; $('#nNone').hidden = !none;
   $('#nHead').textContent = p && p.name ? 'Notes: ' + pathName(p) : 'Notes';
   ed.innerHTML = p ? mdToHtml(p.notes) : '';
-  ed.querySelectorAll('a').forEach(a => { a.title = 'Ctrl+click to open'; });
+  $('#nHint').textContent = (coarse.matches ? 'Tap' : 'Ctrl+click') + ' a link to open it. Notes are saved as Markdown.';
+  ed.querySelectorAll('a').forEach(a => { a.title = (coarse.matches ? 'Tap' : 'Ctrl+click') + ' to open'; });
 }
 ed.addEventListener('input', () => { clearTimeout(noteT); noteT = setTimeout(syncNotes, 400); });
 ed.addEventListener('blur', syncNotes);
 ed.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
 ed.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('a');
-  if (a && (e.ctrlKey || e.metaKey)) {
-    e.preventDefault();
+  const touch = e.pointerType === 'touch' || (!e.pointerType && coarse.matches);
+  if (a && (e.ctrlKey || e.metaKey || touch)) {
+    e.preventDefault(); if (touch) ed.blur();
     if (/^obsidian:/i.test(a.href)) { syncNotes(); window.location.href = a.href; return; }
     const x = h('a', { href: a.href, target: '_blank', rel: 'noopener' }); document.body.append(x); x.click(); x.remove();
   }
@@ -1306,7 +1554,7 @@ function doSearch() {
     const nh = p.notes.toLowerCase().includes(s);
     if (nameHit || th.length || nh) groups.push({ p, th, nh });
   });
-  const go = id => { q.value = ''; box.hidden = true; select(id); };
+  const go = id => { q.value = ''; box.hidden = true; pick(id); };
   box.replaceChildren(
     h('div', { class: 'ch' }, groups.length ? 'Search results' : 'No matches for "' + q.value.trim() + '"'),
     ...groups.map(g => h('div', { class: 'rg' },
@@ -1338,6 +1586,78 @@ document.querySelectorAll('.rz').forEach(rz => {
 });
 window.addEventListener('resize', applyCols);
 
+/* ---------- phone layout: Projects / Tasks / Notes as swipeable panes ---------- */
+let pane = 0, paneLock = 0;
+function paintTabs() { document.querySelectorAll('#tabs button').forEach(b => { const on = +b.dataset.i === pane; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); }
+function goPane(i) {
+  const c = $('#cols'); pane = i; paintTabs();
+  if (!isMobile()) return;
+  clearTimeout(paneLock); paneLock = setTimeout(() => { paneLock = 0; }, 450);
+  c.scrollTo({ left: i * c.clientWidth, behavior: 'smooth' });
+  const a = document.activeElement;
+  if (a && a !== document.body && !$('#cols').children[i * 2].contains(a)) { if (a.closest && a.closest('#ed,#tb')) a.blur(); }
+}
+$('#cols').addEventListener('scroll', () => {
+  if (!isMobile() || paneLock) return;
+  const c = $('#cols'), i = Math.max(0, Math.min(2, Math.round(c.scrollLeft / (c.clientWidth || 1))));
+  if (i !== pane) { pane = i; paintTabs(); const a = document.activeElement; if (a && a.closest && a.closest('#ed') && i !== 2) a.blur(); }
+}, { passive: true });
+document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => goPane(+b.dataset.i); });
+function keepPane() { if (isMobile()) { const c = $('#cols'); c.scrollTo({ left: pane * c.clientWidth, behavior: 'auto' }); } closeMenu(false); }
+window.addEventListener('resize', keepPane);
+mq.addEventListener('change', keepPane);
+
+/* ---------- pull down to sync (phones) ---------- */
+(function pullSync() {
+  const ptr = $('#ptr'), TH = 56; let y0 = 0, x0 = 0, pull = 0, act = false, col = null;
+  const show = (d, txt) => { ptr.classList.remove('rel'); ptr.style.transform = 'translate(-50%,' + (Math.min(d, 90) - 44) + 'px)'; ptr.style.opacity = Math.min(1, d / 40); ptr.textContent = txt; };
+  const hide = () => { ptr.classList.add('rel'); ptr.style.transform = 'translate(-50%,-44px)'; ptr.style.opacity = 0; };
+  document.addEventListener('touchstart', e => {
+    act = false; if (!isMobile() || e.touches.length !== 1 || openM) return;
+    const c = e.target.closest && e.target.closest('#colP,#colT');
+    if (!c || c.scrollTop > 0 || e.target.closest('.editing')) return;
+    col = c; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; pull = 0; act = 'maybe';
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!act) return;
+    const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (act === 'maybe') { if (dy < -6 || Math.abs(dx) > Math.abs(dy)) { act = false; return; } if (dy > 10) act = 'pull'; else return; }
+    if (col.scrollTop > 0) { act = false; hide(); return; }
+    pull = Math.max(0, dy * .55); show(pull, pull >= TH ? 'Release to sync' : 'Pull down to sync');
+  }, { passive: true });
+  document.addEventListener('touchend', async () => {
+    const was = act, p = pull; act = false;
+    if (was !== 'pull') return;
+    if (p < TH) { hide(); return; }
+    show(TH, 'Syncing\u2026');
+    try { await syncNow(); } catch (e) { console.error(e); }
+    hide();
+  });
+  document.addEventListener('touchcancel', () => { if (act === 'pull') hide(); act = false; });
+})();
+
+/* ---------- on-screen keyboard: give the typing area the room ---------- */
+let kbW = 0, kbH = 0;
+function kbCheck() {
+  const vv = window.visualViewport, w = innerWidth, hh = vv ? vv.height : innerHeight, ae = document.activeElement;
+  const typing = !!ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable);
+  if (w !== kbW) { kbW = w; kbH = hh; } else if (!typing) kbH = hh; else kbH = Math.max(kbH, hh);
+  const kb = isMobile() && typing && kbH - hh > 140;
+  document.body.classList.toggle('kb', kb);
+  document.body.classList.toggle('kbn', kb && !!ae.closest('#ed'));
+}
+if (window.visualViewport) window.visualViewport.addEventListener('resize', kbCheck);
+window.addEventListener('resize', kbCheck);
+document.addEventListener('focusin', () => setTimeout(kbCheck, 60));
+document.addEventListener('focusout', () => setTimeout(kbCheck, 60));
+
+/* ---------- install as an app ---------- */
+let installEv = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; });
+window.addEventListener('appinstalled', () => { installEv = null; toast('Installed. Open it from your home screen.'); });
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
+
 /* ---------- wiring & startup ---------- */
 $('#q').addEventListener('input', doSearch);
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; $('#res').hidden = true; } });
@@ -1350,13 +1670,14 @@ $('#st').onclick = () => {
   if (s === 'nofile' || s === 'unsupported') fileChoice();
   else if (s === 'reconnect') reconnect();
   else if (s === 'connecting') return;
+  else if (s === 'offline') retryOpen(true);
   else save();
 };
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('#st').click(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) syncNotes(); else checkRemote(); });
-window.addEventListener('focus', () => checkRemote());
-window.addEventListener('online', () => { if (drive.on && fileState.status === 'error') save(); else checkRemote(); });
-setInterval(() => checkRemote(), 60000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) syncNotes(); else { trySilent(); refreshTokenSoon(); checkRemote(); } });
+window.addEventListener('focus', () => { trySilent(); refreshTokenSoon(); checkRemote(); });
+window.addEventListener('online', () => { if (drive.on && !drive.ready && fileState.status === 'offline') retryOpen(); else if (drive.on && fileState.status === 'error') save(); else checkRemote(); });
+setInterval(() => { if (drive.on && !drive.ready && fileState.status === 'offline' && navigator.onLine) retryOpen(); refreshTokenSoon(); checkRemote(); }, 60000);
 window.addEventListener('beforeunload', e => { syncNotes(); if (['unsaved', 'saving', 'error', 'conflict'].includes(fileState.status) || (drive.on && drive.dirty && fileState.status === 'reconnect')) { e.preventDefault(); e.returnValue = ''; } });
 
 async function init() {
@@ -1364,10 +1685,12 @@ async function init() {
   try { vaultHandle = (await idbGet('vault')) || null; } catch (e) { }
   if (lsGet('pm_backend') === 'drive') {
     drive.on = true; drive.fileId = lsGet('pm_drive_id') || null; drive.dirty = lsGet('pm_dirty') === '1';
+    if (!navigator.onLine) { offlineStart(); return; }
     setStatus('connecting');
     try { await ensureToken(false); await driveOpen(); }
     catch (e) {
       if (e.needSignIn) { setStatus('reconnect'); showDriveGate(); }
+      else if (isNet(e)) offlineStart();
       else { console.error(e); setStatus('error'); showDriveGate(e.message, true); }
     }
     return;
