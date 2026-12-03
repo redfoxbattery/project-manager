@@ -303,7 +303,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.14';
+const VERSION = 'v1.15';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -753,6 +753,24 @@ function loadDraft() {
 
 /* ---------- Google Drive backend ---------- */
 const clientId = () => (settings.clientId || DEFAULT_CLIENT_ID).trim();
+/* Sign-in log (kept on this device, newest last): shows in Settings why Google asked for a sign-in. */
+function authLog(msg) {
+  try {
+    const L = JSON.parse(lsGet('pm_authlog') || '[]'); L.push([Date.now(), msg]);
+    lsSet('pm_authlog', JSON.stringify(L.slice(-14)));
+  } catch (e) { }
+}
+/* The hourly Google token is also kept on this device until it runs out, so reopening the app does not ask again. */
+function saveTok() { lsSet('pm_tok', JSON.stringify({ t: drive.token, e: drive.exp, c: clientId() })); }
+function clearTok() { lsSet('pm_tok', ''); }
+function loadTok() {
+  try {
+    const o = JSON.parse(lsGet('pm_tok') || 'null');
+    if (o && o.t && o.c === clientId() && Date.now() < o.e - 30000) { drive.token = o.t; drive.exp = o.e; drive.needSignIn = false; authLog('Reopened with the saved sign-in (valid until ' + new Date(o.e).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')'); return true; }
+    authLog(o && o.t ? 'Saved sign-in had expired' : 'No saved sign-in on this device');
+  } catch (e) { }
+  return false;
+}
 const NEED = () => Object.assign(new Error('Sign in to Google Drive'), { needSignIn: true });
 let gisP = null, tokClient = null, tokCid = null, tokCb = null, checking = false;
 function loadGis() {
@@ -772,18 +790,18 @@ async function requestToken(interactive) {
       client_id: tokCid, scope: 'https://www.googleapis.com/auth/drive.file',
       callback: r => {
         const cb = tokCb; tokCb = null; if (!cb) return;
-        if (r.error) cb.rej(Object.assign(new Error(r.error_description || r.error), { needSignIn: true }));
-        else { drive.token = r.access_token; drive.exp = Date.now() + Math.max(60, (+r.expires_in || 3600) - 120) * 1000; drive.needSignIn = false; cb.res(); }
+        if (r.error) { authLog((cb.how || '') + ' sign-in refused: ' + r.error); cb.rej(Object.assign(new Error(r.error_description || r.error), { needSignIn: true })); }
+        else { drive.token = r.access_token; drive.exp = Date.now() + Math.max(60, (+r.expires_in || 3600) - 120) * 1000; drive.needSignIn = false; saveTok(); authLog('Signed in (' + (cb.how || '') + '), valid until ' + new Date(drive.exp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); cb.res(); }
       },
-      error_callback: e => { const cb = tokCb; tokCb = null; if (cb) cb.rej(Object.assign(new Error((e && (e.message || e.type)) || 'Sign-in was cancelled'), { needSignIn: true })); }
+      error_callback: e => { const cb = tokCb; tokCb = null; if (cb) authLog((cb.how || '') + ' sign-in did not complete: ' + ((e && (e.type || e.message)) || 'cancelled')); if (cb) cb.rej(Object.assign(new Error((e && (e.message || e.type)) || 'Sign-in was cancelled'), { needSignIn: true })); }
     });
   }
   return new Promise((res, rej) => {
     let t = null;
     const fin = f => v => { clearTimeout(t); f(v); };
     const mine = { res: fin(res), rej: fin(rej) };
-    tokCb = mine;
-    if (!interactive) t = setTimeout(() => { if (tokCb === mine) tokCb = null; rej(NEED()); }, 6000);
+    mine.how = interactive ? 'tap' : 'background'; tokCb = mine;
+    if (!interactive) t = setTimeout(() => { if (tokCb === mine) { tokCb = null; authLog('background sign-in timed out'); } rej(NEED()); }, 6000);
     try { tokClient.requestAccessToken({ prompt: interactive ? '' : 'none' }); }
     catch (e) { if (tokCb === mine) tokCb = null; clearTimeout(t); rej(Object.assign(e, { needSignIn: true })); }
   });
@@ -798,7 +816,7 @@ async function gfetch(url, opt) {
   await ensureToken(false);
   const o = Object.assign({}, opt); o.headers = Object.assign({ Authorization: 'Bearer ' + drive.token }, o.headers);
   const r = await fetch(url.startsWith('http') ? url : 'https://www.googleapis.com/drive/v3/' + url, o);
-  if (r.status === 401) { drive.token = null; drive.needSignIn = true; throw NEED(); }
+  if (r.status === 401) { drive.token = null; drive.needSignIn = true; clearTok(); authLog('Google rejected the sign-in (401)'); throw NEED(); }
   if (!r.ok) throw Object.assign(new Error('Google Drive error ' + r.status), { status: r.status });
   return r;
 }
@@ -966,7 +984,7 @@ async function connectDrive() {
   }
 }
 function disconnectDrive() {
-  drive.on = false; drive.ready = false; drive.token = null; drive.fileId = null; drive.sig = null; clearBase(); markClean();
+  drive.on = false; drive.ready = false; drive.token = null; clearTok(); drive.fileId = null; drive.sig = null; clearBase(); markClean();
   lsSet('pm_backend', ''); lsSet('pm_drive_id', '');
   fileState.handle = null; setStatus(hasFS ? 'nofile' : 'unsupported'); refreshFileLabel();
   toast('Disconnected. Your file in Google Drive is untouched.');
@@ -990,7 +1008,7 @@ async function checkRemote(manual) {
   } finally { checking = false; }
 }
 const isNet = e => !navigator.onLine || e instanceof TypeError || /reach Google|Failed to fetch|NetworkError|Load failed/i.test((e && e.message) || '');
-let opening = false, silentBusy = false, refreshing = false;
+let opening = false, silentBusy = false, refreshing = false, silentAt = 0, refreshFailAt = 0;
 /* Start-up (or retry) of the Drive session. Offline or flaky network: show this device's copy and wait. */
 function offlineStart() { loadDraft(); drive.ready = false; hideGate(); setStatus('offline'); }
 async function retryOpen(manual) {
@@ -1005,8 +1023,8 @@ async function retryOpen(manual) {
 }
 /* When the app comes back to the screen signed out, try Google's silent sign-in before asking for a tap. */
 async function trySilent() {
-  if (!drive.on || silentBusy || document.hidden || !navigator.onLine || fileState.status !== 'reconnect') return;
-  silentBusy = true; drive.needSignIn = false;
+  if (!drive.on || silentBusy || document.hidden || !navigator.onLine || fileState.status !== 'reconnect' || Date.now() - silentAt < 45000) return;
+  silentBusy = true; silentAt = Date.now(); drive.needSignIn = false;
   try {
     await ensureToken(false); hideGate();
     if (!drive.ready) await driveOpen();
@@ -1019,7 +1037,8 @@ async function trySilent() {
 /* Renew the hourly token a few minutes early while the app is open, so a tap is rarely needed. */
 function refreshTokenSoon() {
   if (!drive.on || !drive.token || document.hidden || !navigator.onLine || refreshing || drive.exp - Date.now() > 6 * 60000) return;
-  refreshing = true; requestToken(false).catch(() => { }).finally(() => { refreshing = false; });
+  if (Date.now() - refreshFailAt < 20 * 60000) return;   /* one failed try is enough: do not keep poking Google every minute */
+  refreshing = true; requestToken(false).then(() => { refreshFailAt = 0; }, () => { refreshFailAt = Date.now(); }).finally(() => { refreshing = false; });
 }
 /* Pull-down gesture and menu items call this. */
 async function syncNow() {
@@ -1538,7 +1557,7 @@ function openSettings() {
   });
   fileLabel = h('input', { type: 'text', readonly: true });
   const gid = h('input', { type: 'text', value: settings.clientId || DEFAULT_CLIENT_ID });
-  gid.onchange = () => { const v = gid.value.trim(); settings.clientId = v === DEFAULT_CLIENT_ID ? '' : v; saveSettings(); drive.token = null; drive.needSignIn = false; };
+  gid.onchange = () => { const v = gid.value.trim(); settings.clientId = v === DEFAULT_CLIENT_ID ? '' : v; saveSettings(); drive.token = null; clearTok(); drive.needSignIn = false; };
   refreshFileLabel();
   const body = h('div', {},
     h('div', { class: 'hd' }, 'Obsidian'),
@@ -1562,6 +1581,11 @@ function openSettings() {
       h('button', { class: 'btn', onclick: chooseFile }, 'Choose save location'),
       h('button', { class: 'btn', onclick: loadJson }, 'Load JSON file'),
       h('button', { class: 'btn', onclick: downloadJson }, 'Download a copy')),
+    drive.on ? (() => {
+      let L = []; try { L = JSON.parse(lsGet('pm_authlog') || '[]'); } catch (e) { }
+      return h('details', { class: 'sub2', style: 'margin-top:10px' }, h('summary', { style: 'cursor:pointer' }, 'Google sign-in log'),
+        ...(L.length ? L.slice().reverse().map(([t, m]) => h('div', {}, new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '  ' + m)) : [h('div', {}, 'Nothing recorded yet.')]));
+    })() : null,
     lsGet('pm_premerge') ? h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Drive changes from another device are now combined automatically. If a combine ever looks wrong, ',
       h('a', { href: '#', onclick: e => { e.preventDefault(); const x = JSON.parse(lsGet('pm_premerge')); const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(x.mine, null, 2)], { type: 'application/json' })), download: 'project-manager-before-merge-' + x.at.slice(0, 10) + '.json' }); document.body.append(a); a.click(); a.remove(); } }, 'download this device\u2019s copy from just before the last combine'), '.') : null,
     h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Choose save location creates a file (or picks one) and saves what is on screen there. If the file already has data you will be asked whether to load it or overwrite it. To open data you already have, use Load JSON file.'),
@@ -1902,7 +1926,7 @@ async function init() {
     drive.on = true; drive.fileId = lsGet('pm_drive_id') || null; drive.dirty = lsGet('pm_dirty') === '1';
     try { drive.base = JSON.parse(lsGet('pm_base') || 'null'); } catch (e) { drive.base = null; }
     if (!navigator.onLine) { offlineStart(); return; }
-    setStatus('connecting');
+    setStatus('connecting'); loadTok();
     try { await ensureToken(false); await driveOpen(); }
     catch (e) {
       if (e.needSignIn) { setStatus('reconnect'); showDriveGate(); }
