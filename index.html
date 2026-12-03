@@ -303,7 +303,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.13';
+const VERSION = 'v1.14';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -1049,7 +1049,7 @@ function renderBanner() {
   $('#cU').classList.toggle('hot', u > 0);
 }
 function addBtn(label, fn) { return h('button', { class: 'add', 'aria-label': label, title: label, onclick: fn }, '+'); }
-function focusEdit(keep) { const f = document.querySelector('.editing input[type=text]'); if (f) { f.focus(); if (isPaged()) { try { f.scrollIntoView({ block: 'center' }); } catch (e) { } } if (keep) { const n = f.value.length; f.setSelectionRange(n, n); } else f.select(); } }
+function focusEdit(keep) { const f = document.querySelector('.editing input[type=text]'); if (f) { f.focus({ preventScroll: true }); if (isPaged()) { try { f.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { } } if (keep) { const n = f.value.length; f.setSelectionRange(n, n); } else f.select(); } }
 
 /* projects */
 function renderProjects() {
@@ -1300,7 +1300,7 @@ function select(id) {
 }
 function toggle(t) { t.done = !t.done; changed(); render(); }
 /* choosing a project from the list (or a search hit) also moves to its tasks on phones */
-function pick(id) { select(id); if (isPaged()) goPane(1); }
+function pick(id) { select(id); if (isMobile()) goPane(1); }
 
 /* ---------- drag and drop ---------- */
 function clearDrop() { document.querySelectorAll('.dropBefore,.dropAfter,.dropInto').forEach(e => e.classList.remove('dropBefore', 'dropAfter', 'dropInto')); }
@@ -1808,6 +1808,8 @@ function keepPane() { if (isPaged()) { pane = normPane(pane); $('#cols').scrollT
 window.addEventListener('resize', keepPane);
 mq.addEventListener('change', keepPane);
 tq.addEventListener('change', keepPane);
+/* While Projects is pinned, tapping it must not focus a row: the browser would scroll the panes back to where the (sticky) list sits in the page and throw away the Tasks/Notes position. */
+$('#colP').addEventListener('mousedown', e => { if (isTablet() && pinned && !e.target.closest('input,textarea,select,[contenteditable]')) e.preventDefault(); });
 function applyPin() {
   document.body.classList.toggle('pin', pinned);
   const b = $('#pPin'); b.classList.toggle('on', pinned); b.setAttribute('aria-pressed', pinned ? 'true' : 'false');
