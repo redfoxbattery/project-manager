@@ -43,7 +43,17 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .stat{color:var(--mu);font-size:13px;white-space:nowrap}
 .stat b{color:var(--fg);font-weight:600;font-size:14px;margin-left:5px}
 .stat.u b.hot{color:#d03a3a}
-#q{flex:1;min-width:120px;background:var(--pn);border-color:transparent;padding:0 14px}
+#q{width:100%;background:var(--pn);border-color:transparent;padding:0 14px 0 36px}
+.sr{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+.sw{position:relative;flex:1;min-width:120px}
+.si{position:absolute;left:11px;top:50%;width:17px;height:17px;margin-top:-8.5px;stroke:var(--mu);fill:none;stroke-width:2;stroke-linecap:round;pointer-events:none}
+.newb{flex:none;height:34px;padding:0 14px;border-radius:8px;background:#1a73e8;color:#fff;font-weight:600;font-size:13.5px;white-space:nowrap}
+.newb:hover{background:#1765cc}
+.dlg .nt{display:flex;align-items:center;gap:8px}
+.dlg .nt input[type=text]{flex:1;min-width:0}
+.dlg .ib.on{color:#d03a3a}
+.dlg .fld select{width:100%}
+.dlg .nt .ib{width:40px;height:40px;flex:none}
 #q:focus{border-color:var(--bd2);background:var(--bg)}
 .cog{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:8px;color:var(--mu)}
 .cog:hover{background:var(--hv);color:var(--fg)}
@@ -64,7 +74,9 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .item.clk{cursor:pointer}
 .item.done .n{text-decoration:line-through;color:var(--mu)}
 .item.sub{min-height:30px;padding:4px 8px;font-size:13.5px}
-.pl{font-size:11.5px;color:var(--mu);margin-left:8px}
+.pl{display:inline-block;font-size:11px;font-weight:400;line-height:1.5;color:var(--mu);background:var(--sel);border-radius:10px;padding:0 8px;margin-left:8px;vertical-align:1px;white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.editing .pjsel{flex:0 1 40%;min-width:0;max-width:40%}
+@media (max-width:760px){.item.editing:has(.pjsel){flex-wrap:wrap;row-gap:6px}.editing .pjsel{flex:1 1 calc(100% - 40px);min-width:0;max-width:calc(100% - 40px);box-sizing:border-box;order:9;margin:0 0 4px 34px}}
 .mini{font-size:11.5px;color:var(--mu);white-space:nowrap}
 .acts{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:1px;padding-left:10px;border-radius:8px;opacity:0;pointer-events:none}
 .item:hover .acts,.item:focus-within .acts{opacity:1;pointer-events:auto;background:var(--hv)}
@@ -155,6 +167,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px}
 .btn{height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--bd2)}
 .btn:hover{background:var(--hv)}
 .btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:disabled{opacity:.4;cursor:default}
 .btn.danger{background:#c0332b;color:#fff;border-color:#c0332b}
 .lst{border:1px solid var(--bd);border-radius:8px;max-height:48vh;overflow:auto}
 .lst div{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:7px 12px;border-bottom:1px solid var(--bd)}
@@ -209,7 +222,8 @@ body.kbn .ban{display:none}
   .stat{font-size:12.5px}
   .stat b{font-size:13px;margin-left:4px}
   .gb{padding:0 8px;font-size:13px}
-  #q{order:9;flex:1 1 100%}
+  .sr{order:9;flex:1 1 100%;gap:8px}
+  .newb{height:32px;padding:0 11px;font-size:13px}
   #bClear{margin-left:auto}
   .cols{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
   .cols::-webkit-scrollbar{display:none}
@@ -274,7 +288,7 @@ body.kbn .ban{display:none}
       <span class="stat">Projects<b id="cP">0</b></span>
       <span class="stat">Pending<b id="cT">0</b></span>
       <span class="stat u">Urgent<b id="cU">0</b></span>
-      <input type="search" id="q" placeholder="Search projects, tasks, notes" aria-label="Search">
+      <div class="sr"><button class="newb" id="bNew" title="Add a task">+ New task</button><div class="sw"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="Search projects, tasks, notes" aria-label="Search"></div></div>
       <button class="gb" id="bClear">Clear tasks</button>
       <button class="cog" id="bSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
@@ -303,7 +317,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.15';
+const VERSION = 'v1.17';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -590,7 +604,7 @@ function paintStatus() {
   const b = $('#st');
   b.style.background = M[0];
   b.classList.toggle('one', !!M[3]);
-  b.replaceChildren(h('span', { class: 'dot' }, M[1]), M[3] ? h('span', { class: 'long' }, M[2]) : null, M[3] ? h('span', { class: 'short' }, M[3]) : h('span', {}, M[2]));
+  b.replaceChildren(...[h('span', { class: 'dot' }, M[1]), M[3] ? h('span', { class: 'long' }, M[2]) : null, M[3] ? h('span', { class: 'short' }, M[3]) : h('span', {}, M[2])].filter(Boolean));
   b.title = M[2];
   const bar = $('#bar');
   if (drive.on && s === 'reconnect') { bar.replaceChildren(h('span', {}, 'Signed out of Google Drive. Your changes are kept on this device until you sign in.'), h('button', { class: 'btn', onclick: () => reconnect() }, 'Sign in')); bar.hidden = false; }
@@ -1132,8 +1146,9 @@ function renderTasks() {
   if (ui.sel === 'urgent') {
     head.textContent = 'Urgent tasks';
     const L = urgentTasks();
-    if (!L.length) box.append(h('div', { class: 'empty' }, 'No urgent tasks. Flag a task to see it here.'));
+    if (!L.length) box.append(h('div', { class: 'empty' }, 'No urgent tasks. Flag a task, or add one below.'));
     L.forEach(t => box.append(taskBlock(t, true)));
+    box.append(addBtn('Add task', addTask));
     return;
   }
   const p = proj(ui.sel);
@@ -1154,7 +1169,7 @@ function taskBlock(t, inUrgent) {
   return block;
 }
 function taskItem(t, inUrgent, isSub, subs) {
-  if (ui.edit && ui.edit.type === 'task' && ui.edit.id === t.id) return taskEditRow(t, isSub);
+  if (ui.edit && ui.edit.type === 'task' && ui.edit.id === t.id) return taskEditRow(t, isSub, inUrgent);
   const cb = h('input', { type: 'checkbox', class: 'cb', 'aria-label': 'Mark done', onchange: () => toggle(t) });
   cb.checked = t.done;
   const p = proj(t.projectId);
@@ -1179,10 +1194,18 @@ function taskItem(t, inUrgent, isSub, subs) {
   if (isSub && !inUrgent) dnd(row, 'task', t.id);
   return row;
 }
-function taskEditRow(t, isSub) {
+function taskEditRow(t, isSub, inUrgent) {
   const isNew = ui.edit.isNew;
   const inp = h('input', { type: 'text', value: t.text, placeholder: isSub ? 'New sub-task' : 'New task', 'aria-label': 'Task' });
-  ui.edit.read = () => ({ text: inp.value });
+  /* In the Urgent list a task's project can be changed while editing. */
+  let sel = null;
+  if (inUrgent && !isSub) {
+    const ids = activeIds();
+    sel = h('select', { class: 'pjsel', 'aria-label': 'Project' }, data.projects.filter(x => ids.has(x.id)).map(x => h('option', { value: x.id }, pathName(x))));
+    sel.value = t.projectId;
+    sel.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); finishEdit(); } };
+  }
+  ui.edit.read = () => ({ text: inp.value, projectId: sel ? sel.value : null });
   const commit = more => {
     const had = !!inp.value.trim();
     finishEdit();
@@ -1193,7 +1216,7 @@ function taskEditRow(t, isSub) {
     else if (e.key === 'Escape') { e.preventDefault(); finishEdit(); }
     else if (e.key === 'Tab') { e.preventDefault(); t.text = inp.value; if (e.shiftKey) outdentTask(t); else indentTask(t); }
   };
-  return h('div', { class: 'item editing' + (isSub ? ' sub' : '') }, spacer(), h('input', { type: 'checkbox', class: 'cb', disabled: true, 'aria-hidden': 'true' }), inp, ib('check', 'Save', () => commit(false)), ib('x', 'Discard changes', cancelEdit));
+  return h('div', { class: 'item editing' + (isSub ? ' sub' : '') }, spacer(), h('input', { type: 'checkbox', class: 'cb', disabled: true, 'aria-hidden': 'true' }), inp, sel, ib('check', 'Save', () => commit(false)), ib('x', 'Discard changes', cancelEdit));
 }
 
 /* ---------- editing state ---------- */
@@ -1212,20 +1235,31 @@ function flushEdit() {
   let dirty = false;
   if (!txt) {
     if (e.isNew) {
-      if (e.type === 'project') { removeProject(it); ui.sel = e.prevSel || 'urgent'; } else removeTask(it);
+      if (e.type === 'project') { removeProject(it); ui.sel = e.prevSel || 'urgent'; } else { removeTask(it); dropAutoProject(e); }
       dirty = true;
     }
   } else if (e.type === 'project') {
     if (it.name !== txt || it.priority !== v.priority || e.isNew) { it.name = txt; it.priority = v.priority; dirty = true; }
-  } else if (it.text !== txt || e.isNew) { it.text = txt; dirty = true; }
+  } else {
+    if (it.text !== txt || e.isNew) { it.text = txt; dirty = true; }
+    if (e.type === 'task' && v.projectId && v.projectId !== it.projectId && proj(v.projectId)) { it.projectId = v.projectId; subTasks(it.id).forEach(x => { x.projectId = v.projectId; }); dropAutoProject(e); dirty = true; }
+  }
   if (dirty) changed();
   return ui.sel !== prevSel;
 }
 function finishEdit() { const ch = flushEdit(); render(); if (ch) renderNotes(); }
 function dropEdit() { flushEdit(); }
+/* A Miscellaneous project made just for a new Urgent task goes away again if that task is never kept. */
+function dropAutoProject(e) { if (e && e.autoProj) { const p = proj(e.autoProj); if (p && !tasksOf(p.id).length) removeProject(p); } }
+function miscProject() {
+  let p = data.projects.find(x => !x.parentId && !x.archived && x.name.trim().toLowerCase() === 'miscellaneous');
+  if (p) return [p, false];
+  p = { id: uid(), parentId: null, name: 'Miscellaneous', priority: 0, archived: false, collapsed: false, notes: '' };
+  data.projects.push(p); return [p, true];
+}
 function discardEdit() {
   const e = ui.edit; if (!e) return;
-  if (e.isNew) { if (e.type === 'project') { const p = proj(e.id); if (p) removeProject(p); } else { const t = taskById(e.id); if (t) removeTask(t); } }
+  if (e.isNew) { if (e.type === 'project') { const p = proj(e.id); if (p) removeProject(p); } else { const t = taskById(e.id); if (t) removeTask(t); dropAutoProject(e); } }
   ui.edit = null;
 }
 function cancelEdit() {
@@ -1253,12 +1287,38 @@ function addProject(parentId) {
   ui.sel = p.id; ui.edit = { type: 'project', id: p.id, isNew: true, prevSel };
   render(); renderNotes(); focusEdit();
 }
+/* "+ New task" in the top bar: text, project (Miscellaneous unless you pick another) and an urgent flag. */
+async function openNewTask() {
+  if (ui.edit) { finishEdit(); }
+  const ids = activeIds();
+  const misc = data.projects.find(x => !x.parentId && !x.archived && x.name.trim().toLowerCase() === 'miscellaneous');
+  const MISC = '__misc';
+  const opts = [h('option', { value: misc ? misc.id : MISC }, 'Miscellaneous'),
+    ...data.projects.filter(x => ids.has(x.id) && x !== misc).map(x => h('option', { value: x.id }, pathName(x)))];
+  const sel = h('select', { 'aria-label': 'Project' }, opts); sel.value = misc ? misc.id : MISC;
+  const inp = h('input', { type: 'text', placeholder: 'New task', 'aria-label': 'Task', autocomplete: 'off' });
+  let urgent = false;
+  const fl = ib('flag', 'Flag as urgent', () => { urgent = !urgent; fl.classList.toggle('on', urgent); fl.setAttribute('aria-pressed', urgent ? 'true' : 'false'); fl.title = urgent ? 'Urgent (tap to remove the flag)' : 'Flag as urgent'; });
+  fl.setAttribute('aria-pressed', 'false');
+  const body = h('div', {}, h('div', { class: 'fld' }, h('div', { class: 'nt' }, inp, fl)), h('div', { class: 'fld' }, h('label', {}, 'Project'), sel));
+  const r = modal('New task', body, [{ id: null, label: 'Cancel' }, { id: 'add', label: 'Add task', cls: 'primary' }]);
+  const addB = [...document.querySelectorAll('#modalRoot .dlg .btn')].pop();
+  addB.disabled = true; inp.oninput = () => { addB.disabled = !inp.value.trim(); };
+  const res = await r;
+  const text = inp.value.trim();
+  if (res !== 'add' || !text) return;
+  let pid = sel.value;
+  if (pid === MISC) { const p = { id: uid(), parentId: null, name: 'Miscellaneous', priority: 0, archived: false, collapsed: false, notes: '' }; data.projects.push(p); pid = p.id; }
+  data.tasks.push({ id: uid(), projectId: pid, parentId: null, text, done: false, urgent, collapsed: false });
+  changed(); render();
+  toast('Added to ' + pathName(proj(pid)) + (urgent ? ' as urgent' : '') + '.');
+}
 function addTask() {
-  if (ui.sel === 'urgent') return;
   dropEdit();
-  const t = { id: uid(), projectId: ui.sel, parentId: null, text: '', done: false, urgent: false, collapsed: false };
+  const urgentView = ui.sel === 'urgent', [mp, made] = urgentView ? miscProject() : [null, false];
+  const t = { id: uid(), projectId: urgentView ? mp.id : ui.sel, parentId: null, text: '', done: false, urgent: urgentView, collapsed: false };
   data.tasks.push(t);
-  ui.edit = { type: 'task', id: t.id, isNew: true };
+  ui.edit = { type: 'task', id: t.id, isNew: true, autoProj: made ? mp.id : null };
   render(); focusEdit();
 }
 function addSubTask(par) {
@@ -1903,6 +1963,9 @@ $('#bClear').onclick = clearTasks;
 [['#pPin', 'pin', togglePin], ['#pSort', 'sort', sortProjects], ['#pExp', 'expand', () => setAllProjects(false)], ['#pCol', 'collapse', () => setAllProjects(true)], ['#tExp', 'expand', () => setAllTasks(false)], ['#tCol', 'collapse', () => setAllTasks(true)]]
   .forEach(([sel, icon, fn]) => { const b = $(sel); b.append(ico(icon)); b.onclick = fn; });
 $('#bSet').onclick = openSettings;
+$('#bNew').onclick = openNewTask;
+const setPh = () => { $('#q').placeholder = mq.matches ? 'Search' : 'Search projects, tasks, notes'; };
+setPh(); mq.addEventListener('change', setPh);
 applyPin();
 $('#st').onclick = () => {
   const s = fileState.status;
