@@ -181,6 +181,8 @@ html,body{overscroll-behavior-y:contain}
 .ptr{position:absolute;top:0;left:50%;transform:translate(-50%,-44px);opacity:0;z-index:4;pointer-events:none;background:var(--fg);color:var(--bg);padding:6px 14px;border-radius:16px;font-size:12.5px;white-space:nowrap}
 .ptr.rel{transition:transform .2s,opacity .2s}
 .mobOnly{display:none}
+#pPin{display:none}
+.ib.on{background:var(--sel);color:var(--fg)}
 body.kbn .ban{display:none}
 @media (hover:none),(max-width:760px){
   .acts{position:static;transform:none;opacity:1;pointer-events:auto;padding-left:0;background:none!important;flex:none}
@@ -237,6 +239,28 @@ body.kbn .ban{display:none}
   .menu.sheet{max-height:82vh;max-height:82dvh;overflow:auto}
   #app{padding-bottom:env(safe-area-inset-bottom)}
 }
+
+/* Tablets: two panes on screen at a time. Unpinned, Projects|Tasks and Tasks|Notes are two views you swipe between.
+   Pinned, Projects stays put on the left and the right side swipes between Tasks and Notes. */
+@media (min-width:761px) and (max-width:1180px) and (pointer:coarse){
+  .cols{--pw:clamp(240px,34%,360px);display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+  .cols::-webkit-scrollbar{display:none}
+  .rz{display:none}
+  .col,#colN{flex:0 0 50%;width:50%;padding:14px 14px;border-left:1px solid var(--bd);scroll-snap-align:start}
+  #colP{border-left:0}
+  #colN{scroll-snap-align:none}
+  body.pin .cols{scroll-padding-left:var(--pw)}
+  body.pin #colP{flex:0 0 var(--pw);width:var(--pw);position:sticky;left:0;z-index:3;touch-action:pan-y;background:var(--bg);border-right:1px solid var(--bd);scroll-snap-align:none}
+  body.pin #colT,body.pin #colN{flex:0 0 calc(100% - var(--pw));width:calc(100% - var(--pw));border-left:0;scroll-snap-align:start;scroll-snap-stop:always}
+  #pPin{display:flex}
+  .item{min-height:44px}
+  .item.sub{min-height:40px}
+  .cb{width:22px;height:22px}
+  .chev{width:28px;height:32px}
+  .grip{width:28px;height:36px}
+  .mobOnly{display:block}
+  .stage{overflow:hidden}
+}
 </style>
 </head>
 <body>
@@ -258,7 +282,7 @@ body.kbn .ban{display:none}
   <div class="bar" id="bar" hidden></div>
   <div class="stage">
   <main class="cols" id="cols">
-    <section class="col" id="colP"><div class="ch"><span>Projects</span><span class="hb"><button class="ib" id="pSort" title="Sort projects by priority (green, yellow, red, none)" aria-label="Sort projects by priority"></button><button class="ib" id="pExp" title="Expand all sub-projects" aria-label="Expand all sub-projects"></button><button class="ib" id="pCol" title="Hide all sub-projects" aria-label="Hide all sub-projects"></button></span></div><div id="plist"></div></section>
+    <section class="col" id="colP"><div class="ch"><span>Projects</span><span class="hb"><button class="ib" id="pPin" title="Pin the Projects list" aria-label="Pin the Projects list" aria-pressed="false"></button><button class="ib" id="pSort" title="Sort projects by priority (green, yellow, red, none)" aria-label="Sort projects by priority"></button><button class="ib" id="pExp" title="Expand all sub-projects" aria-label="Expand all sub-projects"></button><button class="ib" id="pCol" title="Hide all sub-projects" aria-label="Hide all sub-projects"></button></span></div><div id="plist"></div></section>
     <div class="rz" data-i="0" title="Drag to resize. Double-click to reset."></div>
     <section class="col" id="colT"><div class="ch"><span id="tTitle"></span><span class="hb"><button class="ib" id="tExp" title="Expand all sub-tasks" aria-label="Expand all sub-tasks"></button><button class="ib" id="tCol" title="Hide all sub-tasks" aria-label="Hide all sub-tasks"></button></span></div><div id="tlist"></div></section>
     <div class="rz" data-i="1" title="Drag to resize. Double-click to reset."></div>
@@ -279,7 +303,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.12';
+const VERSION = 'v1.13';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -335,6 +359,7 @@ const P = {
   indent: '<path d="M3 6h18"/><path d="M11 12h10"/><path d="M3 18h18"/><path d="m3 9 3 3-3 3"/>',
   outdent: '<path d="M3 6h18"/><path d="M11 12h10"/><path d="M3 18h18"/><path d="m6 9-3 3 3 3"/>',
   more: '<circle class="f" cx="5" cy="12" r="1.8"/><circle class="f" cx="12" cy="12" r="1.8"/><circle class="f" cx="19" cy="12" r="1.8"/>',
+  pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   sort: '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/>'
 };
 function ico(n) { const s = document.createElement('span'); s.className = 'ic'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; return s; }
@@ -345,6 +370,9 @@ function ib(n, title, fn, cls) {
 const mq = window.matchMedia('(max-width:760px)');
 const coarse = window.matchMedia('(pointer:coarse)');
 const isMobile = () => mq.matches;
+const tq = window.matchMedia('(min-width:761px) and (max-width:1180px) and (pointer:coarse)');
+const isTablet = () => tq.matches, isPaged = () => mq.matches || tq.matches;
+let pinned = (function () { try { return localStorage.getItem('pm_pin') === '1'; } catch (e) { return false; } })();
 let openM = null;
 function closeMenu(refocus) {
   if (!openM) return;
@@ -1021,7 +1049,7 @@ function renderBanner() {
   $('#cU').classList.toggle('hot', u > 0);
 }
 function addBtn(label, fn) { return h('button', { class: 'add', 'aria-label': label, title: label, onclick: fn }, '+'); }
-function focusEdit(keep) { const f = document.querySelector('.editing input[type=text]'); if (f) { f.focus(); if (isMobile()) { try { f.scrollIntoView({ block: 'center' }); } catch (e) { } } if (keep) { const n = f.value.length; f.setSelectionRange(n, n); } else f.select(); } }
+function focusEdit(keep) { const f = document.querySelector('.editing input[type=text]'); if (f) { f.focus(); if (isPaged()) { try { f.scrollIntoView({ block: 'center' }); } catch (e) { } } if (keep) { const n = f.value.length; f.setSelectionRange(n, n); } else f.select(); } }
 
 /* projects */
 function renderProjects() {
@@ -1272,7 +1300,7 @@ function select(id) {
 }
 function toggle(t) { t.done = !t.done; changed(); render(); }
 /* choosing a project from the list (or a search hit) also moves to its tasks on phones */
-function pick(id) { select(id); if (isMobile()) goPane(1); }
+function pick(id) { select(id); if (isPaged()) goPane(1); }
 
 /* ---------- drag and drop ---------- */
 function clearDrop() { document.querySelectorAll('.dropBefore,.dropAfter,.dropInto').forEach(e => e.classList.remove('dropBefore', 'dropAfter', 'dropInto')); }
@@ -1743,24 +1771,53 @@ document.querySelectorAll('.rz').forEach(rz => {
 });
 window.addEventListener('resize', applyCols);
 
-/* ---------- phone layout: Projects / Tasks / Notes as swipeable panes ---------- */
+/* ---------- phone and tablet layout: swipeable panes ---------- */
 let pane = 0, paneLock = 0;
+/* Phone: one pane at a time (0 Projects, 1 Tasks, 2 Notes). Tablet unpinned: view 0 = Projects|Tasks, view 1 = Tasks|Notes.
+   Tablet pinned: Projects always shown; pane 1 = Tasks, pane 2 = Notes on the right. */
+function normPane(i) {
+  if (isTablet()) return pinned ? (i === 2 ? 2 : 1) : (i === 0 ? 0 : 1);
+  return i;
+}
+function paneLeft(i) {
+  const k = $('#cols').children;
+  if (isTablet()) return pinned ? (i === 2 ? k[4].offsetLeft - k[0].offsetWidth : 0) : (i === 0 ? 0 : k[2].offsetLeft);
+  return k[i * 2].offsetLeft;
+}
+function paneFromScroll() {
+  const c = $('#cols'), k = c.children, x = c.scrollLeft;
+  if (isTablet()) return pinned ? (x > k[2].offsetWidth / 2 ? 2 : 1) : (x > k[2].offsetLeft / 2 ? 1 : 0);
+  return Math.max(0, Math.min(2, Math.round(x / (c.clientWidth || 1))));
+}
+function notesShown(i) { return isTablet() ? (pinned ? i === 2 : i === 1) : i === 2; }
 function goPane(i) {
-  const c = $('#cols'); pane = i; 
-  if (!isMobile()) return;
+  if (isTablet() && pinned && i === 0) return;
+  const c = $('#cols'); pane = i = normPane(i);
+  if (!isPaged()) return;
   clearTimeout(paneLock); paneLock = setTimeout(() => { paneLock = 0; }, 450);
-  c.scrollTo({ left: i * c.clientWidth, behavior: 'smooth' });
+  c.scrollTo({ left: paneLeft(i), behavior: 'smooth' });
   const a = document.activeElement;
-  if (a && a !== document.body && !$('#cols').children[i * 2].contains(a)) { if (a.closest && a.closest('#ed,#tb')) a.blur(); }
+  if (a && a !== document.body && a.closest && a.closest('#ed,#tb') && !notesShown(i)) a.blur();
 }
 $('#cols').addEventListener('scroll', () => {
-  if (!isMobile() || paneLock) return;
-  const c = $('#cols'), i = Math.max(0, Math.min(2, Math.round(c.scrollLeft / (c.clientWidth || 1))));
-  if (i !== pane) { pane = i; const a = document.activeElement; if (a && a.closest && a.closest('#ed') && i !== 2) a.blur(); }
+  if (!isPaged() || paneLock) return;
+  const i = paneFromScroll();
+  if (i !== pane) { pane = i; const a = document.activeElement; if (a && a.closest && a.closest('#ed') && !notesShown(i)) a.blur(); }
 }, { passive: true });
-function keepPane() { if (isMobile()) { const c = $('#cols'); c.scrollTo({ left: pane * c.clientWidth, behavior: 'auto' }); } closeMenu(false); }
+function keepPane() { if (isPaged()) { pane = normPane(pane); $('#cols').scrollTo({ left: paneLeft(pane), behavior: 'auto' }); } closeMenu(false); }
 window.addEventListener('resize', keepPane);
 mq.addEventListener('change', keepPane);
+tq.addEventListener('change', keepPane);
+function applyPin() {
+  document.body.classList.toggle('pin', pinned);
+  const b = $('#pPin'); b.classList.toggle('on', pinned); b.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+  b.title = pinned ? 'Unpin the Projects list' : 'Pin the Projects list'; b.setAttribute('aria-label', b.title);
+}
+function togglePin() {
+  pinned = !pinned; lsSet('pm_pin', pinned ? '1' : '0');
+  applyPin();
+  if (isTablet()) { pane = pinned ? (pane === 0 ? 1 : 2) : 1; paneLock = 0; $('#cols').scrollTo({ left: paneLeft(pane), behavior: 'auto' }); }
+}
 
 /* ---------- pull down to sync (phones) ---------- */
 (function pullSync() {
@@ -1768,7 +1825,7 @@ mq.addEventListener('change', keepPane);
   const show = (d, txt) => { ptr.classList.remove('rel'); ptr.style.transform = 'translate(-50%,' + (Math.min(d, 90) - 44) + 'px)'; ptr.style.opacity = Math.min(1, d / 40); ptr.textContent = txt; };
   const hide = () => { ptr.classList.add('rel'); ptr.style.transform = 'translate(-50%,-44px)'; ptr.style.opacity = 0; };
   document.addEventListener('touchstart', e => {
-    act = false; if (!isMobile() || e.touches.length !== 1 || openM) return;
+    act = false; if (!isPaged() || e.touches.length !== 1 || openM) return;
     const c = e.target.closest && e.target.closest('#colP,#colT');
     if (!c || c.scrollTop > 0 || e.target.closest('.editing,[data-grip]')) return;
     col = c; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; pull = 0; act = 'maybe';
@@ -1797,7 +1854,7 @@ function kbCheck() {
   const vv = window.visualViewport, w = innerWidth, hh = vv ? vv.height : innerHeight, ae = document.activeElement;
   const typing = !!ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable);
   if (w !== kbW) { kbW = w; kbH = hh; } else if (!typing) kbH = hh; else kbH = Math.max(kbH, hh);
-  const kb = isMobile() && typing && kbH - hh > 140;
+  const kb = isPaged() && typing && kbH - hh > 140;
   document.body.classList.toggle('kb', kb);
   document.body.classList.toggle('kbn', kb && !!ae.closest('#ed'));
 }
@@ -1817,9 +1874,10 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.
 $('#q').addEventListener('input', doSearch);
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; $('#res').hidden = true; } });
 $('#bClear').onclick = clearTasks;
-[['#pSort', 'sort', sortProjects], ['#pExp', 'expand', () => setAllProjects(false)], ['#pCol', 'collapse', () => setAllProjects(true)], ['#tExp', 'expand', () => setAllTasks(false)], ['#tCol', 'collapse', () => setAllTasks(true)]]
+[['#pPin', 'pin', togglePin], ['#pSort', 'sort', sortProjects], ['#pExp', 'expand', () => setAllProjects(false)], ['#pCol', 'collapse', () => setAllProjects(true)], ['#tExp', 'expand', () => setAllTasks(false)], ['#tCol', 'collapse', () => setAllTasks(true)]]
   .forEach(([sel, icon, fn]) => { const b = $(sel); b.append(ico(icon)); b.onclick = fn; });
 $('#bSet').onclick = openSettings;
+applyPin();
 $('#st').onclick = () => {
   const s = fileState.status;
   if (s === 'nofile' || s === 'unsupported') fileChoice();
