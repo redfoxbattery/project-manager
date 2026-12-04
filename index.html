@@ -120,6 +120,10 @@ button.chev:hover{background:var(--sel);color:var(--fg)}
 .cnt.z{opacity:.45}
 .editing input[type=text]{flex:1;min-width:0;height:30px;border-radius:6px}
 .editing select{height:30px;padding:0 2px;border-radius:6px}
+.pribtn{flex:none;min-width:42px;height:38px;padding:0;border:1px solid var(--bd2);border-radius:8px;background:var(--bg);font-size:21px;line-height:1;display:flex;align-items:center;justify-content:center}
+.pribtn:active{background:var(--sel)}
+.menu .em{font-size:22px;line-height:1}
+body.kb #colP,body.kb #colT{padding-bottom:45vh;padding-bottom:45dvh}
 .add{width:100%;height:34px;margin-top:8px;background:var(--pn);border:1.5px dotted var(--bd2);border-radius:8px;color:var(--mu);font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center}
 .add:hover{background:var(--hv);border-color:var(--mu)}
 .arch{margin:16px 0 4px 8px;color:var(--mu);font-size:12.5px}
@@ -317,7 +321,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.20';
+const VERSION = 'v1.21';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -398,6 +402,7 @@ function closeMenu(refocus) {
   document.removeEventListener('keydown', m.kd, true);
   if (refocus && m.btn.isConnected) m.btn.focus();
 }
+function menuIco(it) { const i = ico(it.icon || 'check'); if (!it.icon) i.style.visibility = 'hidden'; return i; }
 function openMenu(btn, items) {
   const was = openM && openM.btn === btn;
   closeMenu(false);
@@ -406,7 +411,7 @@ function openMenu(btn, items) {
   const run = fn => () => { closeMenu(false); fn(); };
   const menu = h('div', { class: 'menu' + (sheet ? ' sheet' : ''), role: 'menu' },
     list.map(it => it.sep ? h('div', { class: 'msep', role: 'separator' })
-      : h('button', { class: it.danger ? 'danger' : '', role: 'menuitem', onclick: run(it.fn) }, ico(it.icon), it.label)));
+      : h('button', { class: it.danger ? 'danger' : '', role: 'menuitem', onclick: run(it.fn) }, menuIco(it), it.label)));
   const back = h('div', { class: 'mback' + (sheet ? ' sheet' : ''), onclick: e => { e.stopPropagation(); closeMenu(true); } });
   document.body.append(back, menu);
   if (!sheet) {
@@ -1379,16 +1384,23 @@ function projRow(p, archived, nKids) {
 function projEditRow(p) {
   const isNew = ui.edit.isNew;
   const inp = h('input', { type: 'text', value: p.name, placeholder: p.parentId ? 'Sub-project name' : 'Project name', 'aria-label': 'Project name' });
-  const sel = h('select', { title: 'Priority', 'aria-label': 'Priority' }, PRI.map((e, i) => h('option', { value: i }, e)));
-  sel.value = String(p.priority);
-  ui.edit.read = () => ({ text: inp.value, priority: +sel.value });
+  const touch = isPaged();
+  let pri = p.priority;
+  const sel = touch ? null : h('select', { title: 'Priority', 'aria-label': 'Priority' }, PRI.map((e, i) => h('option', { value: i }, e)));
+  if (sel) sel.value = String(p.priority);
+  const pBtn = touch ? h('button', { class: 'pribtn', type: 'button', title: 'Priority', 'aria-label': 'Priority', 'aria-haspopup': 'menu' }, PRI[pri]) : null;
+  if (pBtn) pBtn.onclick = e => {
+    e.stopPropagation(); inp.blur();
+    openMenu(pBtn, PRI.map((em, i) => ({ icon: i === pri ? 'check' : null, label: h('span', { class: 'em' }, em), fn: () => { pri = i; pBtn.textContent = PRI[i]; } })));
+  };
+  ui.edit.read = () => ({ text: inp.value, priority: touch ? pri : +sel.value });
   const commit = () => {
     if (!inp.value.trim() && !isNew) { toast('A project needs a name.'); return; }
     finishEdit();
   };
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') { e.preventDefault(); finishEdit(); } };
-  sel.onkeydown = inp.onkeydown;
-  return h('div', { class: 'item proj editing' }, spacer(), sel, inp, ib('check', 'Save', commit), ib('x', 'Discard changes', cancelEdit));
+  if (sel) sel.onkeydown = inp.onkeydown;
+  return h('div', { class: 'item proj editing' }, spacer(), sel || pBtn, inp, ib('check', 'Save', commit), ib('x', 'Discard changes', cancelEdit));
 }
 
 /* tasks */
@@ -1522,7 +1534,7 @@ function cancelEdit() {
 /* double-click helper: ignores clicks on buttons and inputs inside the row */
 function dbl(fn) { return e => { if (e.target.closest('button,input,select,.acts')) return; fn(); }; }
 document.addEventListener('pointerdown', e => {
-  if (!ui.edit || (e.target.closest && e.target.closest('.editing'))) return;
+  if (!ui.edit || (e.target.closest && e.target.closest('.editing,.menu,.mback'))) return;
   const ch = flushEdit();
   if (ch) renderNotes();
   document.addEventListener('pointerup', () => setTimeout(() => { if (!ui.edit) render(); }, 0), { once: true });
@@ -2219,10 +2231,24 @@ function kbCheck() {
   const kb = isPaged() && typing && kbH - hh > 140;
   document.body.classList.toggle('kb', kb);
   document.body.classList.toggle('kbn', kb && !!ae.closest('#ed'));
+  if (typing) keepEditVisible();
+}
+/* While typing in an edit row, keep that row inside the part of the screen the keyboard leaves free. */
+function keepEditVisible() {
+  if (!isPaged()) return;
+  const ae = document.activeElement, row = ae && ae.closest ? ae.closest('.editing') : null;
+  if (!row) return;
+  const vv = window.visualViewport, top = vv ? vv.offsetTop : 0, vh = vv ? vv.height : innerHeight, bottom = top + vh;
+  const r = row.getBoundingClientRect();
+  if (r.bottom <= bottom - 12 && r.top >= top + 4) return;
+  let sc = row.parentElement;
+  while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+  if (!sc || sc === document.body) return;
+  sc.scrollTop += r.top - (top + Math.min(vh * 0.3, 160));
 }
 if (window.visualViewport) window.visualViewport.addEventListener('resize', kbCheck);
 window.addEventListener('resize', kbCheck);
-document.addEventListener('focusin', () => setTimeout(kbCheck, 60));
+document.addEventListener('focusin', () => { setTimeout(kbCheck, 60); setTimeout(keepEditVisible, 320); setTimeout(keepEditVisible, 700); });
 document.addEventListener('focusout', () => setTimeout(kbCheck, 60));
 
 /* ---------- install as an app ---------- */
