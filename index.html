@@ -317,7 +317,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.17';
+const VERSION = 'v1.18';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -360,7 +360,7 @@ const P = {
   archive: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   grip: '<circle class="f" cx="9" cy="6" r="1.5"/><circle class="f" cx="15" cy="6" r="1.5"/><circle class="f" cx="9" cy="12" r="1.5"/><circle class="f" cx="15" cy="12" r="1.5"/><circle class="f" cx="9" cy="18" r="1.5"/><circle class="f" cx="15" cy="18" r="1.5"/>',
-  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+  flag: '<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -1089,7 +1089,7 @@ function renderProjects() {
   const box = $('#plist'); box.replaceChildren();
   const u = urgentTasks().length;
   box.append(h('div', { class: 'item proj clk urgRow' + (ui.sel === 'urgent' ? ' sel' : ''), onclick: () => pick('urgent') },
-    spacer(), ico('flag'), h('span', { class: 'n' }, 'Urgent tasks'), h('span', { class: 'cnt' }, u)));
+    spacer(), ico('flag'), h('span', { class: 'n' }, 'Urgent'), h('span', { class: 'cnt' }, u)));
   const roots = data.projects.filter(p => !p.archived && (!p.parentId || !proj(p.parentId) || proj(p.parentId).archived));
   roots.forEach(p => box.append(projNode(p, false)));
   box.append(addBtn('Add project', () => addProject(null)));
@@ -1144,7 +1144,7 @@ function projEditRow(p) {
 function renderTasks() {
   const box = $('#tlist'), head = $('#tTitle'); box.replaceChildren();
   if (ui.sel === 'urgent') {
-    head.textContent = 'Urgent tasks';
+    head.textContent = 'Urgent';
     const L = urgentTasks();
     if (!L.length) box.append(h('div', { class: 'empty' }, 'No urgent tasks. Flag a task, or add one below.'));
     L.forEach(t => box.append(taskBlock(t, true)));
@@ -1379,7 +1379,8 @@ function select(id) {
 }
 function toggle(t) { t.done = !t.done; changed(); render(); }
 /* choosing a project from the list (or a search hit) also moves to its tasks on phones */
-function pick(id) { select(id); if (isMobile()) goPane(1); }
+/* Choosing a project never moves the pane: swipe to Tasks yourself. Only search results jump across. */
+function pick(id, jump) { select(id); if (jump && isMobile()) goPane(1); }
 
 /* ---------- drag and drop ---------- */
 function clearDrop() { document.querySelectorAll('.dropBefore,.dropAfter,.dropInto').forEach(e => e.classList.remove('dropBefore', 'dropAfter', 'dropInto')); }
@@ -1543,7 +1544,7 @@ async function delProject(p) {
 async function archiveProject(p) {
   const subs = descProjects(p.id);
   const extra = subs.length ? ' with its ' + plural(subs.length, 'sub-project') : '';
-  if (!await confirmDlg('Archive project?', '"' + p.name + '"' + extra + ' will move to Archived. Its tasks no longer count in the totals or appear in Urgent tasks. You can restore it any time.', 'Archive')) return;
+  if (!await confirmDlg('Archive project?', '"' + p.name + '"' + extra + ' will move to Archived. Its tasks no longer count in the totals or appear in Urgent. You can restore it any time.', 'Archive')) return;
   syncNotes();
   [p, ...subs].forEach(x => { x.archived = true; });
   if (ui.sel === p.id || subs.some(s => s.id === ui.sel)) ui.sel = 'urgent';
@@ -1823,7 +1824,7 @@ function doSearch() {
     const nh = p.notes.toLowerCase().includes(s);
     if (nameHit || th.length || nh) groups.push({ p, th, nh });
   });
-  const go = id => { q.value = ''; box.hidden = true; pick(id); };
+  const go = id => { q.value = ''; box.hidden = true; pick(id, true); };
   box.replaceChildren(
     h('div', { class: 'ch' }, groups.length ? 'Search results' : 'No matches for "' + q.value.trim() + '"'),
     ...groups.map(g => h('div', { class: 'rg' },
