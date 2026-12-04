@@ -317,7 +317,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.19';
+const VERSION = 'v1.20';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -628,7 +628,7 @@ function changed() {
     setStatus('unsaved');
     if (saving) pend = true;
     clearTimeout(saveT);
-    saveT = setTimeout(save, isGh() ? 2500 : 600);
+    saveT = setTimeout(save, isGh() ? 1000 : 600);
     return;
   }
   if (!hasFS) { setStatus('unsupported'); return; }
@@ -844,7 +844,7 @@ async function gfetch(url, opt) {
 }
 const sigOf = f => (f && (f.md5Checksum || f.version)) || null;
 async function driveMeta(id) {
-  if (isGh()) { const g = await ghGet(); ghCache = g ? Object.assign({ at: Date.now() }, g) : null; return g ? { id: GH_FILE, version: g.sha } : null; }
+  if (isGh()) { const g = await ghGet(true); ghCache = g ? Object.assign({ at: Date.now() }, g) : null; return g ? { id: GH_FILE, version: g.sha } : null; }
   try { const f = await (await gfetch('files/' + id + '?fields=id,md5Checksum,version,trashed')).json(); return f.trashed ? null : f; }
   catch (e) { if (e.status === 404) return null; throw e; }
 }
@@ -914,20 +914,23 @@ async function ghRepoCheck() {
   const j = await r.json();
   if (!j.private) throw Object.assign(new Error(repo + ' is a public repository, so anyone could read your data. Use a private repository.'), { gh: true, isPublic: true });
 }
-async function ghGet() {
+let ghEt = null;   /* { etag, sha, text } from the last full read, so an unchanged file costs a tiny 304 */
+async function ghGet(cond) {
   const url = '/repos/' + ghRepo() + '/contents/' + GH_FILE + '?t=' + Date.now();
-  const r = await ghfetch(url, {}, [404]);
-  if (r.status === 404) return null;
+  const r = await ghfetch(url, cond && ghEt ? { headers: { 'If-None-Match': ghEt.etag } } : {}, [404, 304]);
+  if (r.status === 304 && ghEt) return { sha: ghEt.sha, text: ghEt.text };
+  if (r.status === 404) { ghEt = null; return null; }
   const j = await r.json();
   let text;
   if (j.encoding === 'base64' && typeof j.content === 'string') text = b64ToText(j.content);
   else text = await (await ghfetch(url, { headers: { Accept: 'application/vnd.github.raw+json' } })).text();
+  const et = r.headers.get('etag'); ghEt = et ? { etag: et, sha: j.sha, text } : null;
   return { sha: j.sha, text };
 }
 async function ghPut(text) {
   const body = { message: 'done: save ' + new Date().toISOString(), content: textToB64(text) };
   if (drive.fileId && drive.sig) body.sha = drive.sig;
-  const r = await ghfetch('/repos/' + ghRepo() + '/contents/' + GH_FILE, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, [409, 422]);
+  const r = await ghfetch('/repos/' + ghRepo() + '/contents/' + GH_FILE, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: document.hidden && body.content.length < 50000 }, [409, 422]);
   if (r.status === 409) throw Object.assign(new Error('GitHub has newer changes'), { retry: true, status: 409, gh: true });
   if (r.status === 422) {
     let m = ''; try { m = (await r.json()).message || ''; } catch (e) { }
@@ -1049,7 +1052,7 @@ function restoreRemote(w) {
   drive.kind = w.kind; drive.on = w.on; drive.ready = w.ready; drive.fileId = w.fileId; drive.sig = w.sig; drive.why = w.why; drive.base = w.base;
   lsSet('pm_backend', w.backend); lsSet('pm_drive_id', w.pid); lsSet('pm_gh', w.gh); lsSet('pm_ghtok', w.tok); lsSet('pm_pass', w.pass); lsSet('pm_enc', w.enc);
   try { lsSet('pm_base', w.base ? JSON.stringify(w.base) : ''); } catch (e) { }
-  ghCache = null; if (w.status) setStatus(w.status); refreshFileLabel();
+  ghCache = null; ghEt = null; if (w.status) setStatus(w.status); refreshFileLabel();
 }
 async function connectGithub() {
   const was = snapRemote(), c0 = ghCfg() || {};
@@ -1094,7 +1097,7 @@ function markClean() { drive.dirty = false; lsSet('pm_dirty', ''); }
 /* returns 'ok' | 'held' | 'loaded' */
 async function driveWrite() {
   let merged = false;
-  if (drive.fileId) {
+  if (drive.fileId && !(isGh() && ghTries === 0)) {
     const f = await driveMeta(drive.fileId);
     if (!f) { drive.fileId = null; toast('The ' + sname() + ' file was missing, so a new one was created.'); }
     else if (sigOf(f) !== drive.sig) {
@@ -1246,7 +1249,7 @@ function disconnectDrive() {
   const gh = isGh();
   drive.on = false; drive.ready = false; drive.token = null; clearTok(); drive.fileId = null; drive.sig = null; clearBase(); markClean();
   lsSet('pm_backend', ''); lsSet('pm_drive_id', '');
-  if (gh) { lsSet('pm_ghtok', ''); lsSet('pm_pass', ''); lsSet('pm_enc', ''); lsSet('pm_gh', ''); enc.salt = null; kc = null; ghCache = null; }
+  if (gh) { lsSet('pm_ghtok', ''); lsSet('pm_pass', ''); lsSet('pm_enc', ''); lsSet('pm_gh', ''); enc.salt = null; kc = null; ghCache = null; ghEt = null; }
   drive.kind = 'drive'; drive.why = null;
   fileState.handle = null; setStatus(hasFS ? 'nofile' : 'unsupported'); refreshFileLabel();
   toast('Disconnected. Your file in ' + (gh ? 'GitHub' : 'Google Drive') + ' is untouched.');
@@ -2249,10 +2252,13 @@ $('#st').onclick = () => {
   else save();
 };
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('#st').click(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) syncNotes(); else { trySilent(); refreshTokenSoon(); checkRemote(); } });
+function flushNow() { if (isGh() && drive.on && drive.ready && fileState.status === 'unsaved') save(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { syncNotes(); flushNow(); } else { trySilent(); refreshTokenSoon(); checkRemote(); } });
+window.addEventListener('pagehide', () => { syncNotes(); flushNow(); });
 window.addEventListener('focus', () => { trySilent(); refreshTokenSoon(); checkRemote(); });
 window.addEventListener('online', () => { if (drive.on && !drive.ready && fileState.status === 'offline') retryOpen(); else if (drive.on && fileState.status === 'error') save(); else checkRemote(); });
-setInterval(() => { if (drive.on && !drive.ready && fileState.status === 'offline' && navigator.onLine) retryOpen(); refreshTokenSoon(); checkRemote(); }, 60000);
+let pollTick = 0;
+setInterval(() => { pollTick++; if (!isGh() && pollTick % 3) return; if (drive.on && !drive.ready && fileState.status === 'offline' && navigator.onLine) retryOpen(); refreshTokenSoon(); checkRemote(); }, 20000);
 window.addEventListener('beforeunload', e => { syncNotes(); if (['unsaved', 'saving', 'error', 'conflict'].includes(fileState.status) || (drive.on && drive.dirty && fileState.status === 'reconnect')) { e.preventDefault(); e.returnValue = ''; } });
 
 async function init() {
