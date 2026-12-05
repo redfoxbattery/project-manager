@@ -62,6 +62,12 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .cols{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:var(--w1,300px) 7px var(--w2,420px) 7px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .col{padding:18px 14px 18px 18px;overflow:auto;min-width:0}
 #colN{display:flex;flex-direction:column;overflow:hidden;padding-right:20px}
+.nrail{display:none;flex-direction:column;align-items:center;gap:10px;padding:10px 0;border-left:1px solid var(--bd);cursor:pointer;color:var(--mu);font-size:12px;font-weight:600;letter-spacing:.03em;user-select:none}
+.nrail span:last-child{writing-mode:vertical-rl}
+.nrail:hover,.nrail:focus-visible{background:var(--sel);outline:none}
+.cols.nh{grid-template-columns:var(--w1,300px) 7px minmax(0,1fr) 34px}
+.cols.nh #colN,.cols.nh .rz[data-i="1"]{display:none}
+.cols.nh .nrail{display:flex}
 .rz{cursor:col-resize;position:relative;touch-action:none}
 .rz::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:1px;background:var(--bd)}
 .rz:hover::after,.rz.on::after{left:2px;width:3px;background:var(--ln);opacity:.55;border-radius:2px}
@@ -231,7 +237,7 @@ body.kbn .ban{display:none}
   #bClear{margin-left:auto}
   .cols{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
   .cols::-webkit-scrollbar{display:none}
-  .rz{display:none}
+  .rz,#nHide,.nrail{display:none!important}
   .col,#colN{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;padding:14px 10px}
   .item{min-height:44px}
   .item.sub{min-height:40px}
@@ -263,7 +269,7 @@ body.kbn .ban{display:none}
 @media (min-width:761px) and (max-width:1180px) and (pointer:coarse){
   .cols{--pw:clamp(240px,34%,360px);display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
   .cols::-webkit-scrollbar{display:none}
-  .rz{display:none}
+  .rz,#nHide,.nrail{display:none!important}
   .col,#colN{flex:0 0 50%;width:50%;padding:14px 14px;border-left:1px solid var(--bd);scroll-snap-align:start}
   #colP{border-left:0}
   #colN{scroll-snap-align:none}
@@ -305,12 +311,13 @@ body.kbn .ban{display:none}
     <section class="col" id="colT"><div class="ch"><span id="tTitle"></span><span class="hb"><button class="ib" id="tExp" title="Expand all sub-tasks" aria-label="Expand all sub-tasks"></button><button class="ib" id="tCol" title="Hide all sub-tasks" aria-label="Hide all sub-tasks"></button></span></div><div id="tlist"></div></section>
     <div class="rz" data-i="1" title="Drag to resize. Double-click to reset."></div>
     <section class="col" id="colN">
-      <div class="ch" id="nHead">Notes</div>
+      <div class="ch"><span id="nHead">Notes</span><span class="hb"><button class="ib" id="nHide" title="Hide notes" aria-label="Hide notes"></button></span></div>
       <div class="tb" id="tb"></div>
       <div class="ed" id="ed" contenteditable="true" data-ph="Click to start writing notes" spellcheck="true"></div>
       <div class="empty" id="nNone" hidden>Select a project to see its notes.</div>
       <div class="hint" id="nHint">Ctrl+click a link to open it. Notes are saved as Markdown.</div>
     </section>
+    <div class="nrail" id="nRail" role="button" tabindex="0" title="Show notes" aria-label="Show notes"><button class="ib" id="nShow" tabindex="-1" aria-hidden="true"></button><span>Notes</span></div>
   </main>
   <div class="ptr" id="ptr" aria-hidden="true"></div>
   <div class="res" id="res" hidden></div>
@@ -321,7 +328,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.21';
+const VERSION = 'v1.22';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -381,6 +388,7 @@ const P = {
   outdent: '<path d="M3 6h18"/><path d="M11 12h10"/><path d="M3 18h18"/><path d="m6 9-3 3 3 3"/>',
   more: '<circle class="f" cx="5" cy="12" r="1.8"/><circle class="f" cx="12" cy="12" r="1.8"/><circle class="f" cx="19" cy="12" r="1.8"/>',
   pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
   sort: '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/>'
 };
 function ico(n) { const s = document.createElement('span'); s.className = 'ic'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; return s; }
@@ -1725,6 +1733,23 @@ function touchDrag(grip, row, kind, id) {
     target(); raf = requestAnimationFrame(scroll);
   });
 }
+const taskMoveOk = (src, pid) => { const t = taskById(src), p = proj(pid); return !!t && !!p && !p.archived && t.projectId !== pid; };
+function moveTaskToProject(src, pid) {
+  if (!taskMoveOk(src, pid)) return;
+  const t = taskById(src), p = proj(pid), group = [t, ...subTasks(t.id)], gs = new Set(group);
+  const snap = group.map(x => ({ x, pid: x.projectId, par: x.parentId, i: data.tasks.indexOf(x) }));
+  data.tasks = data.tasks.filter(x => !gs.has(x));
+  group.forEach(x => { x.projectId = pid; });
+  t.parentId = null;
+  data.tasks.push(...group);
+  changed(); render();
+  toast('Moved "' + t.text + '"' + (group.length > 1 ? ' and its ' + plural(group.length - 1, 'sub-task') : '') + ' to "' + pathName(p) + '"', 'Undo', () => {
+    data.tasks = data.tasks.filter(x => !gs.has(x));
+    snap.forEach(o => { o.x.projectId = o.pid; o.x.parentId = o.par; });
+    [...snap].sort((a, b) => a.i - b.i).forEach(o => data.tasks.splice(Math.min(o.i, data.tasks.length), 0, o.x));
+    changed(); render();
+  });
+}
 function dnd(el, kind, id) {
   const grip = el.querySelector('[data-grip]'); if (!grip) return;
   touchDrag(grip, rowOf(el), kind, id);
@@ -1733,7 +1758,13 @@ function dnd(el, kind, id) {
   el.addEventListener('dragstart', e => { e.stopPropagation(); drag = { kind, id }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); el.classList.add('dragging'); });
   el.addEventListener('dragend', e => { e.stopPropagation(); el.draggable = false; el.classList.remove('dragging'); clearDrop(); drag = null; });
   const hit = e => {
-    if (!drag || drag.kind !== kind || drag.id === id) return null;
+    if (!drag) return null;
+    if (kind === 'project' && drag.kind === 'task') {
+      const row = rowOf(el), r = row.getBoundingClientRect();
+      if (e.clientY < r.top || e.clientY > r.bottom || !taskMoveOk(drag.id, id)) return null;
+      return { row, zone: 'into', task: true };
+    }
+    if (drag.kind !== kind || drag.id === id) return null;
     const row = rowOf(el), r = row.getBoundingClientRect();
     if (e.clientY < r.top || e.clientY > r.bottom) return null;
     const zone = zoneAt(kind, id, e.clientY, r);
@@ -1748,8 +1779,9 @@ function dnd(el, kind, id) {
     const x = hit(e); if (!x) return;
     e.preventDefault(); e.stopPropagation();
     const src = drag.id; clearDrop(); drag = null;
-    moveItem(kind, src, id, x.zone);
+    if (x.task) moveTaskToProject(src, id); else moveItem(kind, src, id, x.zone);
   });
+  if (kind === 'project') el.addEventListener('dragleave', e => { if (drag && drag.kind === 'task' && !el.contains(e.relatedTarget)) clearDrop(); });
 }
 function moveItem(kind, src, tgt, zone) {
   const plan = dropPlan(kind, src, tgt, zone); if (!plan) return;
@@ -2124,7 +2156,13 @@ function doSearch() {
 /* ---------- column resizing ---------- */
 const cw = { w1: 300, w2: 420 };
 try { Object.assign(cw, JSON.parse(lsGet('pm_cols') || '{}')); } catch (e) { }
+function applyNotesVis() { $('#cols').classList.toggle('nh', !!cw.nh && !isPaged()); }
+function setNotesHidden(v) {
+  if (v) { const ae = document.activeElement; if (ae && ae.closest && ae.closest('#colN')) ae.blur(); syncNotes(); }
+  cw.nh = v; lsSet('pm_cols', JSON.stringify(cw)); applyNotesVis();
+}
 function applyCols() {
+  applyNotesVis();
   const c = $('#cols'), total = c.clientWidth || 1200, min1 = 180, min2 = 240, min3 = 300;
   cw.w1 = Math.max(min1, Math.min(cw.w1, total - 14 - min2 - min3));
   cw.w2 = Math.max(min2, Math.min(cw.w2, total - 14 - cw.w1 - min3));
@@ -2142,6 +2180,10 @@ document.querySelectorAll('.rz').forEach(rz => {
   rz.addEventListener('dblclick', () => { cw.w1 = 300; cw.w2 = 420; applyCols(); lsSet('pm_cols', JSON.stringify(cw)); });
 });
 window.addEventListener('resize', applyCols);
+$('#nHide').append(ico('panel')); $('#nShow').append(ico('panel'));
+$('#nHide').onclick = () => setNotesHidden(true);
+$('#nRail').onclick = () => setNotesHidden(false);
+$('#nRail').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setNotesHidden(false); } };
 
 /* ---------- phone and tablet layout: swipeable panes ---------- */
 let pane = 0, paneLock = 0;
