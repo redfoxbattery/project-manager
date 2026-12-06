@@ -90,6 +90,7 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .item:hover .uflag{visibility:hidden}
 .uflag{color:#d03a3a;display:flex;flex:none}
 .ib.on{color:#d03a3a}
+.ib.del:hover{color:#d03a3a}
 .ib{height:26px;width:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--mu)}
 .ib:hover{background:var(--sel);color:var(--fg)}
 .grip{width:20px;height:26px;display:flex;align-items:center;justify-content:center;cursor:grab;color:var(--mu);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -328,7 +329,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.22';
+const VERSION = 'v1.23';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -389,6 +390,7 @@ const P = {
   more: '<circle class="f" cx="5" cy="12" r="1.8"/><circle class="f" cx="12" cy="12" r="1.8"/><circle class="f" cx="19" cy="12" r="1.8"/>',
   pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+  subarrow: '<path d="m15 10 5 5-5 5"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/>',
   sort: '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/>'
 };
 function ico(n) { const s = document.createElement('span'); s.className = 'ic'; s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; return s; }
@@ -1379,7 +1381,11 @@ function projRow(p, archived, nKids) {
     lead, h('span', {}, PRI[p.priority]), h('span', { class: 'n' }, p.name),
     h('span', { class: 'cnt' + (pend ? '' : ' z'), title: plural(pend, 'pending task') + (descProjects(p.id).length ? ' (including sub-projects)' : '') }, pend),
     h('span', { class: 'acts' },
-      moreBtn(() => archived
+      !isPaged()
+        ? (archived
+          ? [ib('restore', 'Restore', () => restoreProject(p)), ib('x', 'Delete', () => delProject(p), 'del')]
+          : [ib('subarrow', 'Add sub-project', () => addProject(p.id)), ib('archive', 'Archive', () => archiveProject(p)), ib('x', 'Delete', () => delProject(p), 'del')])
+        : moreBtn(() => archived
         ? [{ icon: 'restore', label: 'Restore', fn: () => restoreProject(p) }, { icon: 'trash', label: 'Delete', danger: true, fn: () => delProject(p) }]
         : [{ icon: 'plus', label: 'Add sub-project', fn: () => addProject(p.id) },
           { icon: 'pencil', label: 'Edit', fn: () => startEdit({ type: 'project', id: p.id, isNew: false }) },
@@ -1406,9 +1412,9 @@ function projEditRow(p) {
     if (!inp.value.trim() && !isNew) { toast('A project needs a name.'); return; }
     finishEdit();
   };
-  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') { e.preventDefault(); finishEdit(); } };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); } };
   if (sel) sel.onkeydown = inp.onkeydown;
-  return h('div', { class: 'item proj editing' }, spacer(), sel || pBtn, inp, ib('check', 'Save', commit), ib('x', 'Discard changes', cancelEdit));
+  return h('div', { class: 'item proj editing' }, spacer(), sel || pBtn, inp, touch ? ib('check', 'Save', commit) : null, touch ? ib('x', 'Discard changes', cancelEdit) : null);
 }
 
 /* tasks */
@@ -1474,7 +1480,7 @@ function taskEditRow(t, isSub, inUrgent) {
     const ids = activeIds();
     sel = h('select', { class: 'pjsel', 'aria-label': 'Project' }, data.projects.filter(x => ids.has(x.id)).map(x => h('option', { value: x.id }, pathName(x))));
     sel.value = t.projectId;
-    sel.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); finishEdit(); } };
+    sel.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); } };
   }
   ui.edit.read = () => ({ text: inp.value, projectId: sel ? sel.value : null });
   const commit = more => {
@@ -1484,10 +1490,10 @@ function taskEditRow(t, isSub, inUrgent) {
   };
   inp.onkeydown = e => {
     if (e.key === 'Enter') { e.preventDefault(); commit(true); }
-    else if (e.key === 'Escape') { e.preventDefault(); finishEdit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); }
     else if (e.key === 'Tab') { e.preventDefault(); t.text = inp.value; if (e.shiftKey) outdentTask(t); else indentTask(t); }
   };
-  return h('div', { class: 'item editing' + (isSub ? ' sub' : '') }, spacer(), h('input', { type: 'checkbox', class: 'cb', disabled: true, 'aria-hidden': 'true' }), inp, sel, ib('check', 'Save', () => commit(false)), ib('x', 'Discard changes', cancelEdit));
+  return h('div', { class: 'item editing' + (isSub ? ' sub' : '') }, spacer(), h('input', { type: 'checkbox', class: 'cb', disabled: true, 'aria-hidden': 'true' }), inp, sel, isPaged() ? ib('check', 'Save', () => commit(false)) : null, isPaged() ? ib('x', 'Discard changes', cancelEdit) : null);
 }
 
 /* ---------- editing state ---------- */
