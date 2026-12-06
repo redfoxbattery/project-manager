@@ -68,6 +68,7 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .cols.nh{grid-template-columns:var(--w1,300px) 7px minmax(0,1fr) 34px}
 .cols.nh #colN,.cols.nh .rz[data-i="1"]{display:none}
 .cols.nh .nrail{display:flex}
+.tzr{display:none}
 .rz{cursor:col-resize;position:relative;touch-action:none}
 .rz::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:1px;background:var(--bd)}
 .rz:hover::after,.rz.on::after{left:2px;width:3px;background:var(--ln);opacity:.55;border-radius:2px}
@@ -272,6 +273,12 @@ body.kbn .ban{display:none}
   .cols::-webkit-scrollbar{display:none}
   .rz,#nHide,.nrail{display:none!important}
   .col,#colN{flex:0 0 50%;width:50%;padding:14px 14px;border-left:1px solid var(--bd);scroll-snap-align:start}
+  #colP,#colN{flex-basis:calc(100% - var(--tw,50%));width:calc(100% - var(--tw,50%))}
+  #colT{flex-basis:var(--tw,50%);width:var(--tw,50%)}
+  .tzr{display:block;position:absolute;top:0;bottom:0;left:0;width:22px;margin-left:-11px;z-index:6;cursor:col-resize;touch-action:none;-webkit-tap-highlight-color:transparent}
+  .tzr i{position:absolute;left:9px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:var(--bd2);opacity:.9}
+  .tzr.on i{background:var(--ln)}
+  .tzr[hidden]{display:none}
   #colP{border-left:0}
   #colN{scroll-snap-align:none}
   body.pin .cols{scroll-padding-left:var(--pw)}
@@ -320,6 +327,7 @@ body.kbn .ban{display:none}
     </section>
     <div class="nrail" id="nRail" role="button" tabindex="0" title="Show notes" aria-label="Show notes"><button class="ib" id="nShow" tabindex="-1" aria-hidden="true"></button><span>Notes</span></div>
   </main>
+  <div class="tzr" id="tzr" role="separator" aria-orientation="vertical" aria-label="Resize panes" title="Drag to resize. Double-tap to reset."><i></i></div>
   <div class="ptr" id="ptr" aria-hidden="true"></div>
   <div class="res" id="res" hidden></div>
   <div class="gate" id="gate" hidden></div>
@@ -329,7 +337,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.23';
+const VERSION = 'v1.24';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -2191,6 +2199,55 @@ $('#nHide').onclick = () => setNotesHidden(true);
 $('#nRail').onclick = () => setNotesHidden(false);
 $('#nRail').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setNotesHidden(false); } };
 
+/* ---------- tablet: drag the divider between the two panes on screen ---------- */
+/* Unpinned, Tasks has one width (cw.tt, a share of the screen) in both views; Projects and Notes share the rest.
+   Pinned, the Projects list has its own width (cw.pw, in px) and the divider sits at its right edge. */
+const TT_MIN = .3, TT_MAX = .7;
+function applyTab() {
+  const c = $('#cols'), W = c.clientWidth; if (!W) return;
+  const tt = Math.max(TT_MIN, Math.min(TT_MAX, +cw.tt || .5));
+  c.style.setProperty('--tw', (tt * 100) + '%');
+  if (cw.pw) c.style.setProperty('--pw', Math.max(200, Math.min(W * .5, cw.pw)) + 'px'); else c.style.removeProperty('--pw');
+}
+function placeTz() {
+  const z = $('#tzr'); if (!z) return;
+  if (!isTablet()) { z.hidden = true; return; }
+  const c = $('#cols'), k = c.children, W = c.clientWidth;
+  let x;
+  if (pinned) x = k[0].offsetWidth;
+  else { const pw = k[0].offsetWidth, tw = k[2].offsetWidth; x = c.scrollLeft < pw / 2 ? pw - c.scrollLeft : pw + tw - c.scrollLeft; }
+  z.hidden = !(x > 20 && x < W - 20); z.style.left = x + 'px';
+}
+(function tabResize() {
+  const z = $('#tzr'); let moved = false;
+  z.addEventListener('pointerdown', e => {
+    if (!isTablet()) return;
+    moved = false;
+    e.preventDefault(); z.setPointerCapture(e.pointerId); z.classList.add('on');
+    const c = $('#cols'), W = c.clientWidth, left = c.getBoundingClientRect().left, view = pinned ? 'pin' : (c.scrollLeft < c.children[0].offsetWidth / 2 ? 0 : 1);
+    paneLock = 1; c.style.scrollSnapType = 'none';
+    const mv = ev => {
+      const x = ev.clientX - left; moved = true;
+      if (view === 'pin') cw.pw = Math.max(200, Math.min(W * .5, x));
+      else cw.tt = Math.max(TT_MIN, Math.min(TT_MAX, view === 0 ? 1 - x / W : x / W));
+      applyTab();
+      if (view === 1) c.scrollLeft = c.children[0].offsetWidth;
+      placeTz();
+    };
+    const up = () => {
+      z.classList.remove('on'); z.removeEventListener('pointermove', mv); z.removeEventListener('pointerup', up); z.removeEventListener('pointercancel', up);
+      c.style.scrollSnapType = ''; paneLock = 0; lsSet('pm_cols', JSON.stringify(cw)); keepPane(); placeTz();
+    };
+    z.addEventListener('pointermove', mv); z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
+  });
+  z.addEventListener('dblclick', () => { delete cw.tt; delete cw.pw; applyTab(); lsSet('pm_cols', JSON.stringify(cw)); keepPane(); placeTz(); });
+  /* touch has no dblclick on a thin handle: two quick taps reset as well */
+  let lastTap = 0; z.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') return; const n = Date.now(); if (!moved && n - lastTap < 350) z.dispatchEvent(new MouseEvent('dblclick')); lastTap = moved ? 0 : n; });
+  $('#cols').addEventListener('scroll', placeTz, { passive: true });
+  window.addEventListener('resize', () => { applyTab(); placeTz(); });
+  tq.addEventListener('change', () => { applyTab(); placeTz(); });
+})();
+
 /* ---------- phone and tablet layout: swipeable panes ---------- */
 let pane = 0, paneLock = 0;
 /* Phone: one pane at a time (0 Projects, 1 Tasks, 2 Notes). Tablet unpinned: view 0 = Projects|Tasks, view 1 = Tasks|Notes.
@@ -2238,7 +2295,7 @@ function applyPin() {
 function togglePin() {
   pinned = !pinned; lsSet('pm_pin', pinned ? '1' : '0');
   applyPin();
-  if (isTablet()) { pane = pinned ? (pane === 0 ? 1 : 2) : 1; paneLock = 0; $('#cols').scrollTo({ left: paneLeft(pane), behavior: 'auto' }); }
+  if (isTablet()) { pane = pinned ? (pane === 0 ? 1 : 2) : 1; paneLock = 0; $('#cols').scrollTo({ left: paneLeft(pane), behavior: 'auto' }); placeTz(); }
 }
 
 /* ---------- pull down to sync (phones) ---------- */
@@ -2336,7 +2393,7 @@ setInterval(() => { pollTick++; if (!isGh() && pollTick % 3) return; if (drive.o
 window.addEventListener('beforeunload', e => { syncNotes(); if (['unsaved', 'saving', 'error', 'conflict'].includes(fileState.status) || (drive.on && drive.dirty && fileState.status === 'reconnect')) { e.preventDefault(); e.returnValue = ''; } });
 
 async function init() {
-  applyTheme(); applyCols(); render(); renderNotes(); paintStatus();
+  applyTheme(); applyCols(); applyTab(); placeTz(); render(); renderNotes(); paintStatus();
   try { vaultHandle = (await idbGet('vault')) || null; } catch (e) { }
   const be = lsGet('pm_backend');
   if (be === 'drive' || be === 'github') {
