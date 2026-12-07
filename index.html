@@ -337,7 +337,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.24';
+const VERSION = 'v1.25';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -1466,7 +1466,11 @@ function taskItem(t, inUrgent, isSub, subs) {
     subs.length ? h('span', { class: 'mini' }, doneN + '/' + subs.length) : null,
     (!isSub && t.urgent) ? h('span', { class: 'uflag', 'aria-label': 'Urgent' }, ico('flag')) : null,
     h('span', { class: 'acts' },
-      moreBtn(() => [
+      !isPaged()
+        ? [isSub ? null : ib('subarrow', 'Add sub-task', () => addSubTask(t)),
+          isSub ? null : ib('flag', t.urgent ? 'Remove urgent flag' : 'Flag as urgent', () => { t.urgent = !t.urgent; changed(); render(); }, t.urgent ? 'on' : ''),
+          ib('x', 'Delete', () => delTask(t), 'del')]
+        : moreBtn(() => [
         isSub ? null : { icon: 'plus', label: 'Add sub-task', fn: () => addSubTask(t) },
         isSub ? null : { icon: 'flag', label: t.urgent ? 'Remove urgent flag' : 'Flag as urgent', fn: () => { t.urgent = !t.urgent; changed(); render(); } },
         { icon: 'pencil', label: 'Edit', fn: () => startEdit({ type: 'task', id: t.id, isNew: false }) },
