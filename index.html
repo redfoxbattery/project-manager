@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-maskable-192.png">
 <title>done</title>
 <style>
 :root[data-theme=light]{--bg:#fff;--pn:#fafaf8;--fg:#1f2023;--mu:#85857f;--bd:#ecece8;--bd2:#d6d6d0;--hv:#f4f4f1;--sel:#ebebe6;--ln:#2563eb;--mark:#fff1a8;--urg:#fdeaee;--urgH:#fbdfe5;--urgS:#f8d3db}
@@ -35,11 +35,18 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .wm{display:flex;align-items:baseline;gap:6px}
 .ttl{font-size:32px;font-weight:700;letter-spacing:-.045em;line-height:1}
 .ver{font-size:10.5px;color:var(--mu);opacity:.8;line-height:1;letter-spacing:.02em}
-.pill{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 20px;border-radius:24px;color:#fff;font-size:14px;font-weight:600}
-.pill:hover{filter:brightness(1.08)}
-.pill .short{display:none}
+.stb{flex:none;width:30px;height:30px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;margin-right:2px}
+.stb .d{width:14px;height:14px;border-radius:50%;background:var(--sc,#999);box-shadow:0 0 0 3px color-mix(in srgb,var(--sc,#999) 24%,transparent);transition:background .2s,box-shadow .2s}
+.stb:hover .d,.stb.open .d{box-shadow:0 0 0 5px color-mix(in srgb,var(--sc,#999) 28%,transparent)}
+.stb.busy .d{animation:stp 1.1s ease-in-out infinite}
+@keyframes stp{50%{opacity:.35}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sttip{position:fixed;z-index:70;left:0;top:0;background:var(--bg);color:var(--fg);border:1px solid var(--bd2);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.2);padding:10px 12px;font-size:13px;line-height:1.4;width:max-content;max-width:min(300px,92vw);display:flex;flex-direction:column;gap:8px}
+.sttip[hidden]{display:none}
+.sttip .row{display:flex;gap:8px;align-items:flex-start}
+.sttip .row i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px;background:var(--sc,#999)}
+.sttip .btn{align-self:flex-start}
 #tTitle,#nHead{font-size:16px}
-.pill .dot{font-size:16px;line-height:1}
 .stat{color:var(--mu);font-size:13px;white-space:nowrap}
 .stat b{color:var(--fg);font-weight:600;font-size:14px;margin-left:5px}
 .stat.u b.hot{color:#d03a3a}
@@ -226,10 +233,6 @@ body.kbn .ban{display:none}
   input[type=text],input[type=search],input[type=password],select{height:32px}
   .cog{width:32px;height:32px}
   .gb{height:32px}
-  .pill{min-height:30px;padding:3px 11px;font-size:12px;gap:6px;text-align:left;min-width:0;line-height:1.3}
-  .pill.one{white-space:nowrap}
-  .pill .long{display:none}
-  .pill .short{display:inline}
   .r2{flex-wrap:wrap;gap:4px 10px}
   .stat{font-size:12.5px}
   .stat b{font-size:13px;margin-left:4px}
@@ -296,11 +299,12 @@ body.kbn .ban{display:none}
 </style>
 </head>
 <body>
+<div class="sttip" id="stTip" role="status" hidden></div>
 <div id="app">
   <header class="ban">
     <div class="r1">
       <div class="lockup"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor"/><path d="M9.5 16.8l4.3 4.3 8.7-9.4" fill="none" stroke="var(--bg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wm"><span class="ttl" id="ttl">done</span><span class="ver" id="ver"></span></span></div>
-      <button class="pill" id="st" aria-live="polite"></button>
+      <button class="stb" id="st" aria-live="polite" aria-haspopup="true"></button>
     </div>
     <div class="r2">
       <span class="stat">Projects<b id="cP">0</b></span>
@@ -337,7 +341,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.25';
+const VERSION = 'v1.26';
 const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
 const DRIVE_FILE = 'project-manager-data.json';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
@@ -612,26 +616,51 @@ function flushNotesQuiet() { const p = proj(ui.noteFor); if (p && !ed.hidden) { 
 /* ---------- save status & file handling ---------- */
 const CLK = coarse.matches ? 'Tap' : 'Click';
 const fmt = d => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+function paintStatusTip() {
+  const M = statusInfo(), tip = $('#stTip');
+  tip.style.setProperty('--sc', M[0]);
+  tip.replaceChildren(...[h('div', { class: 'row' }, h('i'), h('span', {}, M[1])), M[2] ? h('button', { class: 'btn', onclick: () => { hideStatusTip(); statusAction(); } }, M[2]) : null].filter(Boolean));
+  const tip_ = tip.getBoundingClientRect(), r = $('#st').getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(innerWidth - tip_.width - 8, r.right - tip_.width)) + 'px';
+  tip.style.top = (r.bottom + 8) + 'px';
+}
+function showStatusTip() { clearTimeout(stHide); $('#stTip').hidden = false; $('#st').classList.add('open'); paintStatusTip(); }
+function hideStatusTip() { clearTimeout(stHide); stPinned = false; $('#stTip').hidden = true; $('#st').classList.remove('open'); }
 function setStatus(s) { fileState.status = s; if (s === 'saved') fileState.time = new Date(); paintStatus(); }
-function paintStatus() {
+function statusInfo() {
   const s = fileState.status, nm = drive.on ? rname() : fileState.handle ? fileState.handle.name : 'file';
-  const M = {
-    saved: ['#2f7d32', '\u2713', 'Saved to ' + nm + ' at ' + fmt(fileState.time), 'Saved at ' + fmt(fileState.time)],
-    saving: ['#b26a00', '\u27F3', 'Saving\u2026'],
-    unsaved: ['#b26a00', '\u25CF', 'Unsaved changes'],
-    nofile: ['#c0332b', '\u26A0', 'No file chosen. ' + CLK + ' to choose where to save'],
-    reconnect: ['#b26a00', '\u26A0', drive.on ? (isGh() ? (/^pass/.test(drive.why) ? CLK + ' to enter your passphrase' : CLK + ' to update your GitHub token') : CLK + ' to sign in to Google Drive') : CLK + ' to reconnect ' + nm],
-    connecting: ['#b26a00', '\u27F3', 'Connecting to ' + rname() + '\u2026'],
-    conflict: ['#c0332b', '\u26A0', (isGh() ? 'GitHub' : 'Drive') + ' has newer changes. ' + CLK + ' to resolve'],
-    error: ['#c0332b', '\u2715', 'Save failed. ' + CLK + ' to retry'],
-    offline: ['#6b6b66', '\u25CC', 'Offline. Changes are kept on this device'],
-    unsupported: ['#c0332b', '\u2715', 'No storage chosen. ' + CLK + ' for options']
+  const gh = isGh(), pw = drive.on && /^pass/.test(drive.why || '');
+  return {
+    saved: ['#2f7d32', 'Saved to ' + nm + ' at ' + fmt(fileState.time) + '.', null],
+    saving: ['#b26a00', 'Saving' + '\u2026', null],
+    unsaved: ['#b26a00', 'Unsaved changes.', 'Save now'],
+    nofile: ['#c0332b', 'No file chosen. Choose where to save your data.', 'Choose where to save'],
+    reconnect: ['#b26a00', drive.on ? (gh ? (pw ? 'Your passphrase is needed to open the data in GitHub.' : 'GitHub needs a valid token.') : 'Signed out of Google Drive.') : 'Access to ' + nm + ' needs to be allowed again.', drive.on ? (gh ? (pw ? 'Enter passphrase' : 'Add token') : 'Sign in') : 'Reconnect'],
+    connecting: ['#b26a00', 'Connecting to ' + rname() + '\u2026', null],
+    conflict: ['#c0332b', (gh ? 'GitHub' : 'Drive') + ' has newer changes.', 'Resolve'],
+    error: ['#c0332b', 'Save failed.', 'Retry'],
+    offline: ['#6b6b66', 'Offline. Changes are kept on this device.', 'Retry now'],
+    unsupported: ['#c0332b', 'No storage chosen.', 'Choose storage']
   }[s];
+}
+function statusAction() {
+  const s = fileState.status;
+  if (s === 'nofile' || s === 'unsupported') fileChoice();
+  else if (s === 'reconnect') reconnect();
+  else if (s === 'connecting') return;
+  else if (s === 'offline') retryOpen(true);
+  else save();
+}
+/* The save status is a small coloured dot; hovering, tapping or clicking it opens the details. */
+let stPinned = false, stHide = 0;
+function paintStatus() {
+  const M = statusInfo(), s = fileState.status;
   const b = $('#st');
-  b.style.background = M[0];
-  b.classList.toggle('one', !!M[3]);
-  b.replaceChildren(...[h('span', { class: 'dot' }, M[1]), M[3] ? h('span', { class: 'long' }, M[2]) : null, M[3] ? h('span', { class: 'short' }, M[3]) : h('span', {}, M[2])].filter(Boolean));
-  b.title = M[2];
+  b.style.setProperty('--sc', M[0]);
+  b.classList.toggle('busy', s === 'saving' || s === 'connecting');
+  b.setAttribute('aria-label', M[1]);
+  b.replaceChildren(h('i', { class: 'd' }), h('span', { class: 'vh' }, M[1]));
+  if (!$('#stTip').hidden) paintStatusTip();
   const bar = $('#bar');
   if (drive.on && s === 'reconnect') {
     const gh = isGh(), pw = /^pass/.test(drive.why);
@@ -2378,15 +2407,18 @@ $('#bNew').onclick = openNewTask;
 const setPh = () => { $('#q').placeholder = mq.matches ? 'Search' : 'Search projects, tasks, notes'; };
 setPh(); mq.addEventListener('change', setPh);
 applyPin();
-$('#st').onclick = () => {
-  const s = fileState.status;
-  if (s === 'nofile' || s === 'unsupported') fileChoice();
-  else if (s === 'reconnect') reconnect();
-  else if (s === 'connecting') return;
-  else if (s === 'offline') retryOpen(true);
-  else save();
-};
-document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); $('#st').click(); } });
+$('#st').onclick = () => { if (stPinned) hideStatusTip(); else { stPinned = true; showStatusTip(); } };
+if (!coarse.matches) {
+  const lazyHide = () => { if (!stPinned) { clearTimeout(stHide); stHide = setTimeout(hideStatusTip, 220); } };
+  $('#st').addEventListener('mouseenter', () => { if (!stPinned) showStatusTip(); });
+  $('#st').addEventListener('mouseleave', lazyHide);
+  $('#stTip').addEventListener('mouseenter', () => clearTimeout(stHide));
+  $('#stTip').addEventListener('mouseleave', lazyHide);
+}
+document.addEventListener('pointerdown', e => { if (!$('#stTip').hidden && stPinned && !e.target.closest('#st,#stTip')) hideStatusTip(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#stTip').hidden) hideStatusTip(); });
+window.addEventListener('resize', () => { if (!$('#stTip').hidden) paintStatusTip(); });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); statusAction(); } });
 function flushNow() { if (isGh() && drive.on && drive.ready && fileState.status === 'unsaved') save(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { syncNotes(); flushNow(); } else { trySilent(); refreshTokenSoon(); checkRemote(); } });
 window.addEventListener('pagehide', () => { syncNotes(); flushNow(); });

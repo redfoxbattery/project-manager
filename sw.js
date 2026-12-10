@@ -1,8 +1,8 @@
 /* done service worker: lets the app start offline.
    The page itself is always fetched fresh when online (so a new upload shows up straight away)
    and the last copy is used when offline. Google sign-in and Drive requests are never touched. */
-const CACHE = 'pm-shell-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'pm-shell-v2';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => { })))).then(() => self.skipWaiting()));
