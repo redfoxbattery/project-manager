@@ -341,9 +341,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.26';
-const DEFAULT_CLIENT_ID = '886148173470-4ratm8fjdircr2u8gjpe0q344srfr3od.apps.googleusercontent.com';
-const DRIVE_FILE = 'project-manager-data.json';
+const VERSION = 'v1.27';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
 const DEF_TEMPLATE = 'obsidian://open?vault={vault}&file={note}';
 const hasFS = !!(window.showSaveFilePicker && window.showOpenFilePicker);
@@ -355,10 +353,9 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 
 let data = { projects: [], tasks: [] };
-const drive = { on: false, ready: false, token: null, exp: 0, needSignIn: false, fileId: null, sig: null, dirty: false, base: null, kind: 'drive', why: null, lastErr: '' };
-function isGh() { return drive.kind === 'github'; }
-function rname() { return isGh() ? 'GitHub' : 'Google Drive'; }
-function sname() { return isGh() ? 'GitHub' : 'Drive'; }
+/* The remote store is a file in a private GitHub repository. (The names drive* are kept from the earlier Google Drive backend.) */
+const drive = { on: false, ready: false, fileId: null, sig: null, dirty: false, base: null, kind: 'github', why: null, lastErr: '' };
+const rname = () => 'GitHub', sname = rname;
 let settings = Object.assign({ vault: 'Obsidian_Vault', template: DEF_TEMPLATE, theme: 'light' }, (() => { try { return JSON.parse(lsGet('pm_settings') || '{}'); } catch (e) { return {}; } })());
 let ui = { sel: 'urgent', edit: null, archOpen: false, noteFor: null };
 let fileState = { handle: null, status: 'nofile', time: null };
@@ -514,7 +511,7 @@ function replaceData(d) {
   render(); renderNotes();
 }
 
-/* ---------- change stamps and automatic merging (Google Drive) ----------
+/* ---------- change stamps and automatic merging (multi-device sync) ----------
    Every project and task carries u = when it last changed. When two devices have both changed since they last
    synced, mergeData() combines them item by item and field by field, so nobody is asked which version to keep. */
 const PF = ['parentId', 'name', 'priority', 'archived', 'collapsed', 'notes'];
@@ -629,15 +626,15 @@ function hideStatusTip() { clearTimeout(stHide); stPinned = false; $('#stTip').h
 function setStatus(s) { fileState.status = s; if (s === 'saved') fileState.time = new Date(); paintStatus(); }
 function statusInfo() {
   const s = fileState.status, nm = drive.on ? rname() : fileState.handle ? fileState.handle.name : 'file';
-  const gh = isGh(), pw = drive.on && /^pass/.test(drive.why || '');
+  const pw = drive.on && /^pass/.test(drive.why || '');
   return {
     saved: ['#2f7d32', 'Saved to ' + nm + ' at ' + fmt(fileState.time) + '.', null],
     saving: ['#b26a00', 'Saving' + '\u2026', null],
     unsaved: ['#b26a00', 'Unsaved changes.', 'Save now'],
     nofile: ['#c0332b', 'No file chosen. Choose where to save your data.', 'Choose where to save'],
-    reconnect: ['#b26a00', drive.on ? (gh ? (pw ? 'Your passphrase is needed to open the data in GitHub.' : 'GitHub needs a valid token.') : 'Signed out of Google Drive.') : 'Access to ' + nm + ' needs to be allowed again.', drive.on ? (gh ? (pw ? 'Enter passphrase' : 'Add token') : 'Sign in') : 'Reconnect'],
+    reconnect: ['#b26a00', drive.on ? (pw ? 'Your passphrase is needed to open the data in GitHub.' : 'GitHub needs a valid token.') : 'Access to ' + nm + ' needs to be allowed again.', drive.on ? (pw ? 'Enter passphrase' : 'Add token') : 'Reconnect'],
     connecting: ['#b26a00', 'Connecting to ' + rname() + '\u2026', null],
-    conflict: ['#c0332b', (gh ? 'GitHub' : 'Drive') + ' has newer changes.', 'Resolve'],
+    conflict: ['#c0332b', 'GitHub has newer changes.', 'Resolve'],
     error: ['#c0332b', 'Save failed.', 'Retry'],
     offline: ['#6b6b66', 'Offline. Changes are kept on this device.', 'Retry now'],
     unsupported: ['#c0332b', 'No storage chosen.', 'Choose storage']
@@ -663,9 +660,9 @@ function paintStatus() {
   if (!$('#stTip').hidden) paintStatusTip();
   const bar = $('#bar');
   if (drive.on && s === 'reconnect') {
-    const gh = isGh(), pw = /^pass/.test(drive.why);
-    bar.replaceChildren(h('span', {}, gh ? (pw ? 'Your passphrase is needed to open the data in GitHub. Your changes are kept on this device until you enter it.' : 'GitHub needs a valid token. Your changes are kept on this device until you add one.') : 'Signed out of Google Drive. Your changes are kept on this device until you sign in.'),
-      h('button', { class: 'btn', onclick: () => reconnect() }, gh ? (pw ? 'Enter passphrase' : 'Add token') : 'Sign in')); bar.hidden = false;
+    const pw = /^pass/.test(drive.why);
+    bar.replaceChildren(h('span', {}, pw ? 'Your passphrase is needed to open the data in GitHub. Your changes are kept on this device until you enter it.' : 'GitHub needs a valid token. Your changes are kept on this device until you add one.'),
+      h('button', { class: 'btn', onclick: () => reconnect() }, pw ? 'Enter passphrase' : 'Add token')); bar.hidden = false;
   }
   else if (s === 'offline') { bar.replaceChildren(h('span', {}, 'Offline. Changes are kept on this device and sync when you are back online.')); bar.hidden = false; }
   else bar.hidden = true;
@@ -680,7 +677,7 @@ function changed() {
     setStatus('unsaved');
     if (saving) pend = true;
     clearTimeout(saveT);
-    saveT = setTimeout(save, isGh() ? 1000 : 600);
+    saveT = setTimeout(save, 1000);
     return;
   }
   if (!hasFS) { setStatus('unsupported'); return; }
@@ -749,9 +746,9 @@ async function fileChoice() {
   const acts = [{ id: null, label: 'Cancel' }];
   if (hasFS) acts.push({ id: 'new', label: 'Create new file' }, { id: 'open', label: 'Open existing file' });
   else acts.push({ id: 'dl', label: 'Download a copy' });
-  acts.push({ id: 'github', label: 'Use GitHub' }, { id: 'drive', label: 'Use Google Drive', cls: 'primary' });
-  const r = await modal('Where should your data live?', h('p', { class: 'msg' }, 'Google Drive or a private GitHub repository keeps one file in sync across your devices. A local file stays on this computer. A new file or a new remote file starts with what is on screen now.'), acts);
-  if (r === 'open') loadJson(); else if (r === 'new') chooseFile(); else if (r === 'drive') connectDrive(); else if (r === 'github') connectGithub(); else if (r === 'dl') downloadJson();
+  acts.push({ id: 'github', label: 'Use GitHub', cls: 'primary' });
+  const r = await modal('Where should your data live?', h('p', { class: 'msg' }, 'A private GitHub repository keeps one file in sync across your devices. A local file stays on this computer. A new file or a new remote file starts with what is on screen now.'), acts);
+  if (r === 'open') loadJson(); else if (r === 'new') chooseFile(); else if (r === 'github') connectGithub(); else if (r === 'dl') downloadJson();
 }
 async function readHandle(hd) {
   const file = await hd.getFile();
@@ -824,113 +821,19 @@ function loadDraft() {
 }
 
 
-/* ---------- Google Drive backend ---------- */
-const clientId = () => (settings.clientId || DEFAULT_CLIENT_ID).trim();
-/* Sign-in log (kept on this device, newest last): shows in Settings why Google asked for a sign-in. */
-function authLog(msg) {
-  try {
-    const L = JSON.parse(lsGet('pm_authlog') || '[]'); L.push([Date.now(), msg]);
-    lsSet('pm_authlog', JSON.stringify(L.slice(-14)));
-  } catch (e) { }
-}
-/* The hourly Google token is also kept on this device until it runs out, so reopening the app does not ask again. */
-function saveTok() { lsSet('pm_tok', JSON.stringify({ t: drive.token, e: drive.exp, c: clientId() })); }
-function clearTok() { lsSet('pm_tok', ''); }
-function loadTok() {
-  try {
-    const o = JSON.parse(lsGet('pm_tok') || 'null');
-    if (o && o.t && o.c === clientId() && Date.now() < o.e - 30000) { drive.token = o.t; drive.exp = o.e; drive.needSignIn = false; authLog('Reopened with the saved sign-in (valid until ' + new Date(o.e).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')'); return true; }
-    authLog(o && o.t ? 'Saved sign-in had expired' : 'No saved sign-in on this device');
-  } catch (e) { }
-  return false;
-}
-const NEED = () => Object.assign(new Error('Sign in to Google Drive'), { needSignIn: true });
-let gisP = null, tokClient = null, tokCid = null, tokCb = null, checking = false;
-function loadGis() {
-  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
-  if (!gisP) gisP = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
-    sc.onload = () => res(); sc.onerror = () => { gisP = null; sc.remove(); rej(new Error('Could not reach Google. Check your internet connection.')); };
-    document.head.append(sc);
-  });
-  return gisP;
-}
-async function requestToken(interactive) {
-  await loadGis();
-  if (!tokClient || tokCid !== clientId()) {
-    tokCid = clientId();
-    tokClient = google.accounts.oauth2.initTokenClient({
-      client_id: tokCid, scope: 'https://www.googleapis.com/auth/drive.file',
-      callback: r => {
-        const cb = tokCb; tokCb = null; if (!cb) return;
-        if (r.error) { authLog((cb.how || '') + ' sign-in refused: ' + r.error); cb.rej(Object.assign(new Error(r.error_description || r.error), { needSignIn: true })); }
-        else { drive.token = r.access_token; drive.exp = Date.now() + Math.max(60, (+r.expires_in || 3600) - 120) * 1000; drive.needSignIn = false; saveTok(); authLog('Signed in (' + (cb.how || '') + '), valid until ' + new Date(drive.exp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); cb.res(); }
-      },
-      error_callback: e => { const cb = tokCb; tokCb = null; if (cb) authLog((cb.how || '') + ' sign-in did not complete: ' + ((e && (e.type || e.message)) || 'cancelled')); if (cb) cb.rej(Object.assign(new Error((e && (e.message || e.type)) || 'Sign-in was cancelled'), { needSignIn: true })); }
-    });
-  }
-  return new Promise((res, rej) => {
-    let t = null;
-    const fin = f => v => { clearTimeout(t); f(v); };
-    const mine = { res: fin(res), rej: fin(rej) };
-    mine.how = interactive ? 'tap' : 'background'; tokCb = mine;
-    if (!interactive) t = setTimeout(() => { if (tokCb === mine) { tokCb = null; authLog('background sign-in timed out'); } rej(NEED()); }, 6000);
-    try { tokClient.requestAccessToken({ prompt: interactive ? '' : 'none' }); }
-    catch (e) { if (tokCb === mine) tokCb = null; clearTimeout(t); rej(Object.assign(e, { needSignIn: true })); }
-  });
-}
-async function ensureToken(interactive) {
-  if (isGh()) { if (!ghToken()) throw ghNeed('token'); return; }
-  if (drive.token && Date.now() < drive.exp) return;
-  if (!interactive && drive.needSignIn) throw NEED();
-  try { await requestToken(interactive); }
-  catch (e) { if (e.needSignIn && !interactive) drive.needSignIn = true; throw e; }
-}
-async function gfetch(url, opt) {
-  await ensureToken(false);
-  const o = Object.assign({}, opt); o.headers = Object.assign({ Authorization: 'Bearer ' + drive.token }, o.headers);
-  const r = await fetch(url.startsWith('http') ? url : 'https://www.googleapis.com/drive/v3/' + url, o);
-  if (r.status === 401) { drive.token = null; drive.needSignIn = true; clearTok(); authLog('Google rejected the sign-in (401)'); throw NEED(); }
-  if (!r.ok) throw Object.assign(new Error('Google Drive error ' + r.status), { status: r.status });
-  return r;
-}
-const sigOf = f => (f && (f.md5Checksum || f.version)) || null;
-async function driveMeta(id) {
-  if (isGh()) { const g = await ghGet(true); ghCache = g ? Object.assign({ at: Date.now() }, g) : null; return g ? { id: GH_FILE, version: g.sha } : null; }
-  try { const f = await (await gfetch('files/' + id + '?fields=id,md5Checksum,version,trashed')).json(); return f.trashed ? null : f; }
-  catch (e) { if (e.status === 404) return null; throw e; }
-}
-async function driveFind() {
-  if (isGh()) { await ghRepoCheck(); const g = await ghGet(); ghCache = g ? Object.assign({ at: Date.now() }, g) : null; return g ? { id: GH_FILE, version: g.sha } : null; }
-  if (drive.fileId) { const f = await driveMeta(drive.fileId); if (f) return f; drive.fileId = null; }
-  const q = encodeURIComponent("name='" + DRIVE_FILE + "' and trashed=false");
-  const l = await (await gfetch('files?q=' + q + '&orderBy=modifiedTime%20desc&fields=files(id,md5Checksum,version)')).json();
-  return (l.files && l.files[0]) || null;
-}
-async function driveRead(id) {
-  if (isGh()) {
-    let g = ghCache && Date.now() - ghCache.at < 5000 ? ghCache : null; ghCache = null;
-    if (!g) g = await ghGet();
-    return g && g.text.trim() ? decodeRemote(g.text) : null;
-  }
-  const text = await (await gfetch('files/' + id + '?alt=media')).text();
-  return text.trim() ? normalize(JSON.parse(text)) : null;
+/* ---------- remote file access (GitHub) ---------- */
+const sigOf = f => (f && f.version) || null;
+async function ensureToken() { if (!ghToken()) throw ghNeed('token'); }
+async function driveMeta() { const g = await ghGet(true); ghCache = g ? Object.assign({ at: Date.now() }, g) : null; return g ? { id: GH_FILE, version: g.sha } : null; }
+async function driveFind() { await ghRepoCheck(); const g = await ghGet(); ghCache = g ? Object.assign({ at: Date.now() }, g) : null; return g ? { id: GH_FILE, version: g.sha } : null; }
+async function driveRead() {
+  let g = ghCache && Date.now() - ghCache.at < 5000 ? ghCache : null; ghCache = null;
+  if (!g) g = await ghGet();
+  return g && g.text.trim() ? decodeRemote(g.text) : null;
 }
 async function driveUpload(text) {
-  if (isGh()) {
-    const sha = await ghPut(await encodeRemote(text)); ghCache = null;
-    drive.fileId = GH_FILE; lsSet('pm_drive_id', GH_FILE); drive.sig = sha; return;
-  }
-  let r;
-  if (drive.fileId) {
-    r = await gfetch('https://www.googleapis.com/upload/drive/v3/files/' + drive.fileId + '?uploadType=media&fields=id,md5Checksum,version', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text });
-  } else {
-    const b = 'pm' + uid();
-    const body = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: DRIVE_FILE, mimeType: 'application/json' }) + '\r\n--' + b + '\r\nContent-Type: application/json\r\n\r\n' + text + '\r\n--' + b + '--';
-    r = await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,md5Checksum,version', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
-  }
-  const f = await r.json();
-  drive.fileId = f.id; lsSet('pm_drive_id', f.id); drive.sig = sigOf(f);
+  const sha = await ghPut(await encodeRemote(text)); ghCache = null;
+  drive.fileId = GH_FILE; lsSet('pm_drive_id', GH_FILE); drive.sig = sha;
 }
 /* ---------- GitHub backend: one file in a private repository, optionally encrypted ---------- */
 const GH_FILE = 'done-data.json';
@@ -1062,7 +965,7 @@ async function askToken() {
   lsSet('pm_ghtok', tok.value.trim()); return true;
 }
 async function applyEncChange(on, pass) {
-  if (!drive.on || !drive.ready || !isGh()) { toast('Connect GitHub first.'); return false; }
+  if (!drive.on || !drive.ready) { toast('Connect GitHub first.'); return false; }
   const prev = { pass: lsGet('pm_pass'), enc: lsGet('pm_enc'), salt: enc.salt };
   encBusy = true;
   try {
@@ -1078,12 +981,12 @@ async function applyEncChange(on, pass) {
   } finally { encBusy = false; }
 }
 async function enableEnc() {
-  if (!drive.on || !drive.ready || !isGh()) { toast('Connect GitHub first.'); return; }
+  if (!drive.on || !drive.ready) { toast('Connect GitHub first.'); return; }
   const p = await newPassDlg('Turn on encryption', 'Your data will be encrypted with this passphrase before it is saved to GitHub. Your other devices will ask for it once.');
   if (p && await applyEncChange(true, p)) toast('Encryption is on.');
 }
 async function changePass() {
-  if (!drive.on || !drive.ready || !isGh()) { toast('Connect GitHub first.'); return; }
+  if (!drive.on || !drive.ready) { toast('Connect GitHub first.'); return; }
   const p = await newPassDlg('Change passphrase', 'Your data will be saved again with the new passphrase. Your other devices will ask for it the next time they open the data.');
   if (p && await applyEncChange(true, p)) toast('Passphrase changed.');
 }
@@ -1112,7 +1015,7 @@ async function connectGithub() {
   const tok = h('input', { type: 'password', placeholder: 'github_pat_...', autocomplete: 'off', 'aria-label': 'Token' });
   const err = h('div', { class: 'sub2', style: 'color:#c0332b;min-height:1em;margin-top:6px' });
   const body = h('div', {},
-    h('p', { class: 'msg' }, (drive.on && !isGh() ? 'What is on this screen will be saved to GitHub, and your Google Drive file is left as it is. ' : '') + 'Your data is saved as one file in a private GitHub repository that only you can see. Create a private repository (tick Add a README), then a fine-grained token limited to that repository with Contents set to Read and write. The token stays on this device.'),
+    h('p', { class: 'msg' }, 'Your data is saved as one file in a private GitHub repository that only you can see. Create a private repository (tick Add a README), then a fine-grained token limited to that repository with Contents set to Read and write. The token stays on this device.'),
     h('div', { class: 'fld' }, h('label', {}, 'Repository (owner/name)'), repo),
     h('div', { class: 'fld' }, h('label', {}, 'Token'), tok), err,
     h('div', { class: 'sub2' }, h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener' }, 'Create a token on GitHub')));
@@ -1129,7 +1032,7 @@ async function connectGithub() {
       await ghRepoCheck();
       for (;;) {
         try {
-          if (await connectRemote()) { clearTok(); drive.token = null; refreshFileLabel(); return; }
+          if (await connectRemote()) { refreshFileLabel(); return; }
           restoreRemote(was); return;
         } catch (e) {
           if (e.needSignIn && /^pass/.test(e.why)) { if (await askPass(e.why === 'passwrong')) continue; restoreRemote(was); return; }
@@ -1149,7 +1052,7 @@ function markClean() { drive.dirty = false; lsSet('pm_dirty', ''); }
 /* returns 'ok' | 'held' | 'loaded' */
 async function driveWrite() {
   let merged = false;
-  if (drive.fileId && !(isGh() && ghTries === 0)) {
+  if (drive.fileId && ghTries !== 0) {
     const f = await driveMeta(drive.fileId);
     if (!f) { drive.fileId = null; toast('The ' + sname() + ' file was missing, so a new one was created.'); }
     else if (sigOf(f) !== drive.sig) {
@@ -1204,36 +1107,27 @@ async function driveSave() {
 }
 function showDriveGate(msg, retry) {
   const g = $('#gate');
-  if (isGh()) {
-    const pw = /^pass/.test(drive.why);
-    g.replaceChildren(h('div', { class: 'dlg' },
-      h('h3', {}, retry ? 'Could not open GitHub' : pw ? 'Passphrase needed' : 'GitHub token needed'),
-      h('p', { class: 'msg' }, msg || (pw ? (drive.why === 'passwrong' ? 'That passphrase did not open your data. If you changed it on another device, enter the new one.' : 'Your data in GitHub is encrypted. Enter your passphrase to open it. It is kept on this device afterwards.') : 'GitHub did not accept the saved token (it may have expired). Add a new token to open your data.')),
-      h('div', { class: 'ft' },
-        h('button', { class: 'btn', onclick: workWithout }, 'Work without GitHub'),
-        h('button', { class: 'btn primary', onclick: retry ? () => retryOpen(true) : driveSignIn }, retry ? 'Try again' : pw ? 'Enter passphrase' : 'Add token'))));
-    g.hidden = false; return;
-  }
+  const pw = /^pass/.test(drive.why);
   g.replaceChildren(h('div', { class: 'dlg' },
-    h('h3', {}, retry ? 'Could not open Google Drive' : 'Sign in to Google Drive'),
-    h('p', { class: 'msg' }, msg || 'Your data is kept in Google Drive. Sign in to open it. This takes one click, and Google only shows a window if it needs to.'),
+    h('h3', {}, retry ? 'Could not open GitHub' : pw ? 'Passphrase needed' : 'GitHub token needed'),
+    h('p', { class: 'msg' }, msg || (pw ? (drive.why === 'passwrong' ? 'That passphrase did not open your data. If you changed it on another device, enter the new one.' : 'Your data in GitHub is encrypted. Enter your passphrase to open it. It is kept on this device afterwards.') : 'GitHub did not accept the saved token (it may have expired). Add a new token to open your data.')),
     h('div', { class: 'ft' },
-      h('button', { class: 'btn', onclick: workWithout }, 'Work without Drive'),
-      h('button', { class: 'btn primary', onclick: driveSignIn }, retry ? 'Try again' : 'Sign in with Google'))));
+      h('button', { class: 'btn', onclick: workWithout }, 'Work without GitHub'),
+      h('button', { class: 'btn primary', onclick: retry ? () => retryOpen(true) : driveSignIn }, retry ? 'Try again' : pw ? 'Enter passphrase' : 'Add token'))));
   g.hidden = false;
 }
 async function driveSignIn() {
   try {
-    if (isGh()) { if (!(/^pass/.test(drive.why) ? await askPass(drive.why === 'passwrong') : await askToken())) return; drive.why = null; }
-    else await ensureToken(true);
+    if (!(/^pass/.test(drive.why) ? await askPass(drive.why === 'passwrong') : await askToken())) return;
+    drive.why = null;
     hideGate();
     if (!drive.ready) await driveOpen(); else { setStatus('saving'); await driveSave(); }
   } catch (e) {
-    if (e.needSignIn) { if (!drive.ready) { setStatus('reconnect'); showDriveGate(isGh() ? undefined : 'Google sign-in did not finish. Try again when you are ready.'); } else if (isGh()) setStatus('reconnect'); else toast('Google sign-in did not finish.'); }
+    if (e.needSignIn) setStatus('reconnect');
     else { setStatus('error'); showDriveGate(e.message, true); }
   }
 }
-/* Open the Drive file at start-up (or after reconnecting). */
+/* Open the GitHub file at start-up (or after reconnecting). */
 async function driveOpen() {
   setStatus('connecting');
   const f = await driveFind();
@@ -1285,26 +1179,18 @@ async function connectRemote() {
   if (act === 'load') { replaceData(remote); setBase(remote); markClean(); setStatus('saved'); }
   else if (act === 'merge') { const m = plainData(payload()); keepPreMerge(m, remote); replaceData(mergeData(null, m, remote)); await driveSave(); }
   else await driveSave();
-  if (isGh() && fileState.status !== 'saved') throw new Error(drive.lastErr || 'The first save to GitHub did not finish.');
+  if (fileState.status !== 'saved') throw new Error(drive.lastErr || 'The first save to GitHub did not finish.');
   refreshFileLabel();
   toast('Connected to ' + rname() + '.');
   return true;
 }
-async function connectDrive() {
-  const was = snapRemote();
-  try { drive.kind = 'drive'; await ensureToken(true); }
-  catch (e) { restoreRemote(was); toast('Google sign-in did not finish: ' + e.message); return; }
-  try { if (!(await connectRemote())) restoreRemote(was); }
-  catch (e) { restoreRemote(was); console.error(e); toast('Could not connect to Google Drive: ' + e.message); }
-}
 function disconnectDrive() {
-  const gh = isGh();
-  drive.on = false; drive.ready = false; drive.token = null; clearTok(); drive.fileId = null; drive.sig = null; clearBase(); markClean();
+  drive.on = false; drive.ready = false; drive.fileId = null; drive.sig = null; clearBase(); markClean();
   lsSet('pm_backend', ''); lsSet('pm_drive_id', '');
-  if (gh) { lsSet('pm_ghtok', ''); lsSet('pm_pass', ''); lsSet('pm_enc', ''); lsSet('pm_gh', ''); enc.salt = null; kc = null; ghCache = null; ghEt = null; }
-  drive.kind = 'drive'; drive.why = null;
+  lsSet('pm_ghtok', ''); lsSet('pm_pass', ''); lsSet('pm_enc', ''); lsSet('pm_gh', ''); enc.salt = null; kc = null; ghCache = null; ghEt = null;
+  drive.why = null;
   fileState.handle = null; setStatus(hasFS ? 'nofile' : 'unsupported'); refreshFileLabel();
-  toast('Disconnected. Your file in ' + (gh ? 'GitHub' : 'Google Drive') + ' is untouched.');
+  toast('Disconnected. Your file in GitHub is untouched.');
 }
 /* Pick up changes made on another device when this one is idle. */
 async function checkRemote(manual) {
@@ -1324,43 +1210,24 @@ async function checkRemote(manual) {
     else if (manual) toast(isNet(e) ? 'No connection. Try again when you are online.' : 'Could not sync: ' + e.message);
   } finally { checking = false; }
 }
-const isNet = e => !navigator.onLine || e instanceof TypeError || /reach Google|Failed to fetch|NetworkError|Load failed/i.test((e && e.message) || '');
-let opening = false, silentBusy = false, refreshing = false, silentAt = 0, refreshFailAt = 0;
-/* Start-up (or retry) of the Drive session. Offline or flaky network: show this device's copy and wait. */
+const isNet = e => !navigator.onLine || e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test((e && e.message) || '');
+let opening = false;
+/* Start-up (or retry) of the GitHub session. Offline or flaky network: show this device's copy and wait. */
 function offlineStart() { loadDraft(); drive.ready = false; hideGate(); setStatus('offline'); }
 async function retryOpen(manual) {
   if (!drive.on || drive.ready || opening) return;
   opening = true;
-  try { setStatus('connecting'); await ensureToken(false); await driveOpen(); }
+  try { setStatus('connecting'); await ensureToken(); await driveOpen(); }
   catch (e) {
     if (e.needSignIn) { setStatus('reconnect'); showDriveGate(); }
     else if (isNet(e)) { setStatus('offline'); if (manual) toast('Still offline.'); }
     else { console.error(e); setStatus('error'); showDriveGate(e.message, true); }
   } finally { opening = false; }
 }
-/* When the app comes back to the screen signed out, try Google's silent sign-in before asking for a tap. */
-async function trySilent() {
-  if (!drive.on || isGh() || silentBusy || document.hidden || !navigator.onLine || fileState.status !== 'reconnect' || Date.now() - silentAt < 45000) return;
-  silentBusy = true; silentAt = Date.now(); drive.needSignIn = false;
-  try {
-    await ensureToken(false); hideGate();
-    if (!drive.ready) await driveOpen();
-    else if (drive.dirty) { setStatus('saving'); await driveSave(); }
-    else { setStatus('saved'); checkRemote(); }
-  } catch (e) {
-    if (!e.needSignIn) setStatus(drive.ready ? 'error' : (isNet(e) ? 'offline' : 'error'));
-  } finally { silentBusy = false; }
-}
-/* Renew the hourly token a few minutes early while the app is open, so a tap is rarely needed. */
-function refreshTokenSoon() {
-  if (!drive.on || !drive.token || document.hidden || !navigator.onLine || refreshing || drive.exp - Date.now() > 6 * 60000) return;
-  if (Date.now() - refreshFailAt < 20 * 60000) return;   /* one failed try is enough: do not keep poking Google every minute */
-  refreshing = true; requestToken(false).then(() => { refreshFailAt = 0; }, () => { refreshFailAt = Date.now(); }).finally(() => { refreshing = false; });
-}
 /* Pull-down gesture and menu items call this. */
 async function syncNow() {
   if (!drive.on) {
-    if (fileState.handle) { await save(); toast('Saved.'); } else toast('Nothing to sync. Choose Google Drive or GitHub in Settings to keep devices in step.');
+    if (fileState.handle) { await save(); toast('Saved.'); } else toast('Nothing to sync. Choose GitHub in Settings to keep devices in step.');
     return;
   }
   if (!drive.ready) { if (!navigator.onLine) { toast('Still offline.'); return; } return retryOpen(true); }
@@ -1937,7 +1804,7 @@ function applyTheme() { document.documentElement.dataset.theme = settings.theme;
 function wikiUrl(note) { return settings.template.replace('{vault}', encodeURIComponent(settings.vault)).replace('{note}', encodeURIComponent(note)); }
 let fileLabel = null;
 let settingsRepaint = null;
-function fileLabelText() { return drive.on ? (isGh() ? 'GitHub (' + ((ghCfg() || {}).repo || '') + ')' : 'Google Drive (' + DRIVE_FILE + ')') : fileState.handle ? fileState.handle.name : 'No file chosen'; }
+function fileLabelText() { return drive.on ? 'GitHub (' + ((ghCfg() || {}).repo || '') + ')' : fileState.handle ? fileState.handle.name : 'No file chosen'; }
 function refreshFileLabel() { if (settingsRepaint) settingsRepaint(); else if (fileLabel) fileLabel.value = fileLabelText(); }
 let vaultHandle = null;
 let refT;
@@ -1964,14 +1831,7 @@ function openSettings() {
     r.onchange = () => { settings.theme = t; saveSettings(); applyTheme(); };
     return h('label', {}, r, t[0].toUpperCase() + t.slice(1));
   });
-  const gid = h('input', { type: 'text', value: settings.clientId || DEFAULT_CLIENT_ID });
-  gid.onchange = () => { const v = gid.value.trim(); settings.clientId = v === DEFAULT_CLIENT_ID ? '' : v; saveSettings(); drive.token = null; clearTok(); drive.needSignIn = false; };
   const stBox = h('div');
-  const logBox = () => {
-    let L = []; try { L = JSON.parse(lsGet('pm_authlog') || '[]'); } catch (e) { }
-    return h('details', { class: 'sub2', style: 'margin-top:10px' }, h('summary', { style: 'cursor:pointer' }, 'Google sign-in log'),
-      ...(L.length ? L.slice().reverse().map(([t, m]) => h('div', {}, new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '  ' + m)) : [h('div', {}, 'Nothing recorded yet.')]));
-  };
   const ghBox = () => h('div', {},
     h('div', { class: 'fld', style: 'margin-top:10px' }, h('label', {}, 'GitHub repository'), h('input', { type: 'text', readonly: true, value: (ghCfg() || {}).repo || '' })),
     h('div', { class: 'line' }, h('button', { class: 'btn', onclick: updateToken }, 'Update token')),
@@ -1983,18 +1843,17 @@ function openSettings() {
       h('button', { class: 'btn', onclick: downloadJson }, 'Download unencrypted backup')));
   const paintStorage = () => {
     fileLabel = h('input', { type: 'text', readonly: true, value: fileLabelText() });
-    const gh = drive.on && isGh();
+    const gh = drive.on;
     stBox.replaceChildren(
       h('div', { class: 'hd' }, 'Data storage'),
       h('div', { class: 'fld' }, h('label', {}, (hasFS || drive.on) ? 'Auto-saving to' : 'Auto-save to a local file is not available in this browser'), fileLabel),
       h('div', { class: 'line' },
         drive.on ? h('button', { class: 'btn', onclick: () => { disconnectDrive(); } }, 'Disconnect ' + rname()) : null,
-        !(drive.on && !isGh()) ? h('button', { class: drive.on ? 'btn' : 'btn primary', onclick: connectDrive }, 'Use Google Drive') : null,
-        !gh ? h('button', { class: 'btn', onclick: connectGithub }, 'Use GitHub') : null,
+        !gh ? h('button', { class: 'btn primary', onclick: connectGithub }, 'Use GitHub') : null,
         h('button', { class: 'btn', onclick: chooseFile }, 'Choose save location'),
         h('button', { class: 'btn', onclick: loadJson }, 'Load JSON file'),
         h('button', { class: 'btn', onclick: downloadJson }, 'Download a copy')),
-      ...[gh ? ghBox() : null, drive.on && !gh ? logBox() : null].filter(Boolean));
+      ...[gh ? ghBox() : null].filter(Boolean));
   };
   settingsRepaint = paintStorage; paintStorage();
   const body = h('div', {},
@@ -2013,10 +1872,9 @@ function openSettings() {
         : installEv ? h('div', { class: 'line' }, h('button', { class: 'btn primary', onclick: async () => { const ev = installEv; installEv = null; ev.prompt(); try { await ev.userChoice; } catch (e) { } } }, 'Install app'))
           : h('div', { class: 'sub2' }, 'To install, open your browser menu and choose Install app (or Add to Home screen). It then opens full screen and starts even when offline.')) : null,
     stBox,
-    lsGet('pm_premerge') ? h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Drive changes from another device are now combined automatically. If a combine ever looks wrong, ',
+    lsGet('pm_premerge') ? h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Changes from another device are combined automatically. If a combine ever looks wrong, ',
       h('a', { href: '#', onclick: e => { e.preventDefault(); const x = JSON.parse(lsGet('pm_premerge')); const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(x.mine, null, 2)], { type: 'application/json' })), download: 'project-manager-before-merge-' + x.at.slice(0, 10) + '.json' }); document.body.append(a); a.click(); a.remove(); } }, 'download this device\u2019s copy from just before the last combine'), '.') : null,
     h('div', { class: 'sub2', style: 'margin-top:8px' }, 'Choose save location creates a file (or picks one) and saves what is on screen there. If the file already has data you will be asked whether to load it or overwrite it. To open data you already have, use Load JSON file.'),
-    h('div', { class: 'fld', style: 'margin-top:12px' }, h('label', {}, 'Google client ID (advanced)'), gid),
     h('div', { class: 'sub2', style: 'margin-top:14px' }, 'done ' + VERSION));
   modal('Settings', body, [{ id: 'ok', label: 'Close', cls: 'primary' }]).then(() => { settingsRepaint = null; });
 }
@@ -2419,26 +2277,32 @@ document.addEventListener('pointerdown', e => { if (!$('#stTip').hidden && stPin
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#stTip').hidden) hideStatusTip(); });
 window.addEventListener('resize', () => { if (!$('#stTip').hidden) paintStatusTip(); });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); statusAction(); } });
-function flushNow() { if (isGh() && drive.on && drive.ready && fileState.status === 'unsaved') save(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { syncNotes(); flushNow(); } else { trySilent(); refreshTokenSoon(); checkRemote(); } });
+function flushNow() { if (drive.on && drive.ready && fileState.status === 'unsaved') save(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { syncNotes(); flushNow(); } else checkRemote(); });
 window.addEventListener('pagehide', () => { syncNotes(); flushNow(); });
-window.addEventListener('focus', () => { trySilent(); refreshTokenSoon(); checkRemote(); });
+window.addEventListener('focus', () => checkRemote());
 window.addEventListener('online', () => { if (drive.on && !drive.ready && fileState.status === 'offline') retryOpen(); else if (drive.on && fileState.status === 'error') save(); else checkRemote(); });
-let pollTick = 0;
-setInterval(() => { pollTick++; if (!isGh() && pollTick % 3) return; if (drive.on && !drive.ready && fileState.status === 'offline' && navigator.onLine) retryOpen(); refreshTokenSoon(); checkRemote(); }, 20000);
+setInterval(() => { if (drive.on && !drive.ready && fileState.status === 'offline' && navigator.onLine) retryOpen(); checkRemote(); }, 20000);
 window.addEventListener('beforeunload', e => { syncNotes(); if (['unsaved', 'saving', 'error', 'conflict'].includes(fileState.status) || (drive.on && drive.dirty && fileState.status === 'reconnect')) { e.preventDefault(); e.returnValue = ''; } });
 
 async function init() {
   applyTheme(); applyCols(); applyTab(); placeTz(); render(); renderNotes(); paintStatus();
   try { vaultHandle = (await idbGet('vault')) || null; } catch (e) { }
   const be = lsGet('pm_backend');
-  if (be === 'drive' || be === 'github') {
+  if (be === 'drive') {
+    /* This device used Google Drive, which is no longer supported: forget it and keep this device's copy. */
+    ['pm_backend', 'pm_drive_id', 'pm_tok', 'pm_authlog', 'pm_base', 'pm_dirty'].forEach(k => lsSet(k, ''));
+    loadDraft(); setStatus(hasFS ? 'nofile' : 'unsupported');
+    modal('Google Drive is no longer used', h('p', { class: 'msg' }, 'done now saves to GitHub instead. What is on this screen is the copy kept on this device, and nothing was changed in your Google Drive. Choose where to save to carry on.'), [{ id: 'later', label: 'Not now' }, { id: 'go', label: 'Choose where to save', cls: 'primary' }]).then(r => { if (r === 'go') fileChoice(); });
+    return;
+  }
+  if (be === 'github') {
     drive.kind = be; drive.on = true; drive.dirty = lsGet('pm_dirty') === '1';
-    { const pid = lsGet('pm_drive_id') || null; drive.fileId = be === 'github' ? (pid === GH_FILE ? GH_FILE : null) : pid; }
+    { const pid = lsGet('pm_drive_id') || null; drive.fileId = pid === GH_FILE ? GH_FILE : null; }
     try { drive.base = JSON.parse(lsGet('pm_base') || 'null'); } catch (e) { drive.base = null; }
     if (!navigator.onLine) { offlineStart(); return; }
-    setStatus('connecting'); if (!isGh()) loadTok();
-    try { await ensureToken(false); await driveOpen(); }
+    setStatus('connecting');
+    try { await ensureToken(); await driveOpen(); }
     catch (e) {
       if (e.needSignIn) { setStatus('reconnect'); showDriveGate(); }
       else if (isNet(e)) offlineStart();
