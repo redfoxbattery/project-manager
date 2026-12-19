@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="icon-maskable-192.png">
 <title>done</title>
 <style>
-:root[data-theme=light]{--bg:#fff;--pn:#fafaf8;--fg:#1f2023;--mu:#85857f;--bd:#ecece8;--bd2:#d6d6d0;--hv:#f4f4f1;--sel:#ebebe6;--ln:#2563eb;--mark:#fff1a8;--urg:#fdeaee;--urgH:#fbdfe5;--urgS:#f8d3db}
-:root[data-theme=dark]{--bg:#191919;--pn:#202020;--fg:#e8e6e3;--mu:#8f8d88;--bd:#2c2c2c;--bd2:#404040;--hv:#252525;--sel:#303030;--ln:#7db3ff;--mark:#6b5a00;--urg:#3a2429;--urgH:#43292f;--urgS:#4d2e35}
-:root[data-theme=sepia]{--bg:#f6efdf;--pn:#efe6d0;--fg:#433422;--mu:#8a7a62;--bd:#e4d8bb;--bd2:#d2c3a0;--hv:#ede3c9;--sel:#e3d7b8;--ln:#8a4b12;--mark:#f2d16b;--urg:#f3dcd2;--urgH:#efd2c6;--urgS:#ebc8ba}
+:root[data-theme=light]{--bg:#fff;--pn:#fafaf8;--fg:#1f2023;--mu:#85857f;--bd:#ecece8;--bd2:#d6d6d0;--hv:#f4f4f1;--sel:#ebebe6;--ln:#2563eb;--mark:#fff1a8;--urg:#fff6d6;--urgH:#fff0bd;--urgS:#ffe9a3}
+:root[data-theme=dark]{--bg:#191919;--pn:#202020;--fg:#e8e6e3;--mu:#8f8d88;--bd:#2c2c2c;--bd2:#404040;--hv:#252525;--sel:#303030;--ln:#7db3ff;--mark:#6b5a00;--urg:#3a3420;--urgH:#433c24;--urgS:#4d4529}
+:root[data-theme=sepia]{--bg:#f6efdf;--pn:#efe6d0;--fg:#433422;--mu:#8a7a62;--bd:#e4d8bb;--bd2:#d2c3a0;--hv:#ede3c9;--sel:#e3d7b8;--ln:#8a4b12;--mark:#f2d16b;--urg:#f5e6b8;--urgH:#f2dfa5;--urgS:#eed991}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
@@ -49,7 +49,8 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 #tTitle,#nHead{font-size:16px}
 .stat{color:var(--mu);font-size:13px;white-space:nowrap}
 .stat b{color:var(--fg);font-weight:600;font-size:14px;margin-left:5px}
-.stat.u b.hot{color:#d03a3a}
+.stat.u b.hot{color:#c58a00}
+:root[data-theme=dark] .stat.u b.hot{color:#e8b93a}
 #q{width:100%;background:var(--pn);border-color:transparent;padding:0 14px 0 36px}
 .sr{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
 .sw{position:relative;flex:1;min-width:120px}
@@ -58,7 +59,7 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .newb:hover{background:#1765cc}
 .dlg .nt{display:flex;align-items:center;gap:8px}
 .dlg .nt input[type=text]{flex:1;min-width:0}
-.dlg .ib.on{color:#d03a3a}
+.dlg .ib.on{color:#f2b000}
 .dlg .fld select{width:100%}
 .dlg .nt .ib{width:40px;height:40px;flex:none}
 #q:focus{border-color:var(--bd2);background:var(--bg)}
@@ -96,8 +97,10 @@ input:focus-visible,select:focus-visible,.ed:focus-visible,button:focus-visible{
 .item:hover .acts,.item:focus-within .acts{opacity:1;pointer-events:auto;background:var(--hv)}
 .item.sel:hover .acts,.item.sel:focus-within .acts{background:var(--sel)}
 .item:hover .uflag{visibility:hidden}
-.uflag{color:#d03a3a;display:flex;flex:none}
-.ib.on{color:#d03a3a}
+.uflag{color:#f2b000;display:flex;flex:none}
+.ib.on{color:#f2b000}
+.acts .ib.on{color:#f2b000}
+.uflag .ic svg .s,.ib.on .ic svg .s,.urgRow .ic svg .s{fill:#ffd84d}
 .ib.del:hover{color:#d03a3a}
 .ib{height:26px;width:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--mu)}
 .ib:hover{background:var(--sel);color:var(--fg)}
@@ -129,8 +132,8 @@ button.chev:hover{background:var(--sel);color:var(--fg)}
 .item.proj.urgRow{background:var(--urg)}
 .item.proj.urgRow:hover{background:var(--urgH)}
 .item.proj.urgRow.sel{background:var(--urgS)}
-.urgRow .n{color:#d03a3a;font-weight:600}
-.urgRow .ic{color:#d03a3a}
+.urgRow .n{font-weight:600}
+.urgRow .ic{color:#f2b000}
 .cnt{font-size:12px;color:var(--mu);white-space:nowrap;font-variant-numeric:tabular-nums}
 .cnt.z{opacity:.45}
 .editing input[type=text]{flex:1;min-width:0;height:30px;border-radius:6px}
@@ -309,7 +312,7 @@ body.kbn .ban{display:none}
     <div class="r2">
       <span class="stat">Projects<b id="cP">0</b></span>
       <span class="stat">Pending<b id="cT">0</b></span>
-      <span class="stat u">Urgent<b id="cU">0</b></span>
+      <span class="stat u">Today<b id="cU">0</b></span>
       <div class="sr"><button class="newb" id="bNew" title="Add a task">+ New task</button><div class="sw"><svg class="si" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="Search projects, tasks, notes" aria-label="Search"></div></div>
       <button class="gb" id="bClear">Clear tasks</button>
       <button class="cog" id="bSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -341,7 +344,7 @@ body.kbn .ban{display:none}
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION = 'v1.27';
+const VERSION = 'v1.28';
 const PRI = ['\u2B55', '\uD83D\uDFE2', '\uD83D\uDFE1', '\uD83D\uDD34'];
 const DEF_TEMPLATE = 'obsidian://open?vault={vault}&file={note}';
 const hasFS = !!(window.showSaveFilePicker && window.showOpenFilePicker);
@@ -385,6 +388,7 @@ const P = {
   trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   grip: '<circle class="f" cx="9" cy="6" r="1.5"/><circle class="f" cx="15" cy="6" r="1.5"/><circle class="f" cx="9" cy="12" r="1.5"/><circle class="f" cx="15" cy="12" r="1.5"/><circle class="f" cx="9" cy="18" r="1.5"/><circle class="f" cx="15" cy="18" r="1.5"/>',
   flag: '<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>',
+  sun: '<circle class="s" cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -1211,7 +1215,7 @@ async function checkRemote(manual) {
   } finally { checking = false; }
 }
 const isNet = e => !navigator.onLine || e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test((e && e.message) || '');
-let opening = false;
+let opening = false, checking = false;
 /* Start-up (or retry) of the GitHub session. Offline or flaky network: show this device's copy and wait. */
 function offlineStart() { loadDraft(); drive.ready = false; hideGate(); setStatus('offline'); }
 async function retryOpen(manual) {
@@ -1259,7 +1263,7 @@ function renderProjects() {
   const box = $('#plist'); box.replaceChildren();
   const u = urgentTasks().length;
   box.append(h('div', { class: 'item proj clk urgRow' + (ui.sel === 'urgent' ? ' sel' : ''), onclick: () => pick('urgent') },
-    spacer(), ico('flag'), h('span', { class: 'n' }, 'Urgent'), h('span', { class: 'cnt' }, u)));
+    spacer(), ico('sun'), h('span', { class: 'n' }, 'Today'), h('span', { class: 'cnt' }, u)));
   const roots = data.projects.filter(p => !p.archived && (!p.parentId || !proj(p.parentId) || proj(p.parentId).archived));
   roots.forEach(p => box.append(projNode(p, false)));
   box.append(addBtn('Add project', () => addProject(null)));
@@ -1325,9 +1329,9 @@ function projEditRow(p) {
 function renderTasks() {
   const box = $('#tlist'), head = $('#tTitle'); box.replaceChildren();
   if (ui.sel === 'urgent') {
-    head.textContent = 'Urgent';
+    head.textContent = 'Today';
     const L = urgentTasks();
-    if (!L.length) box.append(h('div', { class: 'empty' }, 'No urgent tasks. Flag a task, or add one below.'));
+    if (!L.length) box.append(h('div', { class: 'empty' }, 'Nothing planned for today. Mark a task with the sun, or add one below.'));
     L.forEach(t => box.append(taskBlock(t, true)));
     box.append(addBtn('Add task', addTask));
     return;
@@ -1360,15 +1364,15 @@ function taskItem(t, inUrgent, isSub, subs) {
     lead, cb,
     h('span', { class: 'n' }, t.text, inUrgent && !isSub && p ? h('span', { class: 'pl' }, pathName(p)) : null),
     subs.length ? h('span', { class: 'mini' }, doneN + '/' + subs.length) : null,
-    (!isSub && t.urgent) ? h('span', { class: 'uflag', 'aria-label': 'Urgent' }, ico('flag')) : null,
+    (!isSub && t.urgent) ? h('span', { class: 'uflag', 'aria-label': 'Today' }, ico('sun')) : null,
     h('span', { class: 'acts' },
       !isPaged()
         ? [isSub ? null : ib('subarrow', 'Add sub-task', () => addSubTask(t)),
-          isSub ? null : ib('flag', t.urgent ? 'Remove urgent flag' : 'Flag as urgent', () => { t.urgent = !t.urgent; changed(); render(); }, t.urgent ? 'on' : ''),
+          isSub ? null : ib('sun', t.urgent ? 'Remove from Today' : 'Add to Today', () => { t.urgent = !t.urgent; changed(); render(); }, t.urgent ? 'on' : ''),
           ib('x', 'Delete', () => delTask(t), 'del')]
         : moreBtn(() => [
         isSub ? null : { icon: 'plus', label: 'Add sub-task', fn: () => addSubTask(t) },
-        isSub ? null : { icon: 'flag', label: t.urgent ? 'Remove urgent flag' : 'Flag as urgent', fn: () => { t.urgent = !t.urgent; changed(); render(); } },
+        isSub ? null : { icon: 'sun', label: t.urgent ? 'Remove from Today' : 'Add to Today', fn: () => { t.urgent = !t.urgent; changed(); render(); } },
         { icon: 'pencil', label: 'Edit', fn: () => startEdit({ type: 'task', id: t.id, isNew: false }) },
         !inUrgent && !isSub && canIndent(t) ? { icon: 'indent', label: 'Indent (make sub-task)', fn: () => indentTask(t, true) } : null,
         !inUrgent && isSub ? { icon: 'outdent', label: 'Outdent (make task)', fn: () => outdentTask(t, true) } : null,
@@ -1382,7 +1386,7 @@ function taskItem(t, inUrgent, isSub, subs) {
 function taskEditRow(t, isSub, inUrgent) {
   const isNew = ui.edit.isNew;
   const inp = h('input', { type: 'text', value: t.text, placeholder: isSub ? 'New sub-task' : 'New task', 'aria-label': 'Task' });
-  /* In the Urgent list a task's project can be changed while editing. */
+  /* In the Today list a task's project can be changed while editing. */
   let sel = null;
   if (inUrgent && !isSub) {
     const ids = activeIds();
@@ -1434,7 +1438,7 @@ function flushEdit() {
 }
 function finishEdit() { const ch = flushEdit(); render(); if (ch) renderNotes(); }
 function dropEdit() { flushEdit(); }
-/* A Miscellaneous project made just for a new Urgent task goes away again if that task is never kept. */
+/* A Miscellaneous project made just for a new Today task goes away again if that task is never kept. */
 function dropAutoProject(e) { if (e && e.autoProj) { const p = proj(e.autoProj); if (p && !tasksOf(p.id).length) removeProject(p); } }
 function miscProject() {
   let p = data.projects.find(x => !x.parentId && !x.archived && x.name.trim().toLowerCase() === 'miscellaneous');
@@ -1472,7 +1476,7 @@ function addProject(parentId) {
   ui.sel = p.id; ui.edit = { type: 'project', id: p.id, isNew: true, prevSel };
   render(); renderNotes(); focusEdit();
 }
-/* "+ New task" in the top bar: text, project (Miscellaneous unless you pick another) and an urgent flag. */
+/* "+ New task" in the top bar: text, project (Miscellaneous unless you pick another) and a Today mark. */
 async function openNewTask() {
   if (ui.edit) { finishEdit(); }
   const ids = activeIds();
@@ -1483,7 +1487,7 @@ async function openNewTask() {
   const sel = h('select', { 'aria-label': 'Project' }, opts); sel.value = misc ? misc.id : MISC;
   const inp = h('input', { type: 'text', placeholder: 'New task', 'aria-label': 'Task', autocomplete: 'off' });
   let urgent = false;
-  const fl = ib('flag', 'Flag as urgent', () => { urgent = !urgent; fl.classList.toggle('on', urgent); fl.setAttribute('aria-pressed', urgent ? 'true' : 'false'); fl.title = urgent ? 'Urgent (tap to remove the flag)' : 'Flag as urgent'; });
+  const fl = ib('sun', 'Add to Today', () => { urgent = !urgent; fl.classList.toggle('on', urgent); fl.setAttribute('aria-pressed', urgent ? 'true' : 'false'); fl.title = urgent ? 'On Today (tap to remove)' : 'Add to Today'; });
   fl.setAttribute('aria-pressed', 'false');
   const body = h('div', {}, h('div', { class: 'fld' }, h('div', { class: 'nt' }, inp, fl)), h('div', { class: 'fld' }, h('label', {}, 'Project'), sel));
   const r = modal('New task', body, [{ id: null, label: 'Cancel' }, { id: 'add', label: 'Add task', cls: 'primary' }]);
@@ -1496,7 +1500,7 @@ async function openNewTask() {
   if (pid === MISC) { const p = { id: uid(), parentId: null, name: 'Miscellaneous', priority: 0, archived: false, collapsed: false, notes: '' }; data.projects.push(p); pid = p.id; }
   data.tasks.push({ id: uid(), projectId: pid, parentId: null, text, done: false, urgent, collapsed: false });
   changed(); render();
-  toast('Added to ' + pathName(proj(pid)) + (urgent ? ' as urgent' : '') + '.');
+  toast('Added to ' + pathName(proj(pid)) + (urgent ? ' for today' : '') + '.');
 }
 function addTask() {
   dropEdit();
@@ -1757,7 +1761,7 @@ async function delProject(p) {
 async function archiveProject(p) {
   const subs = descProjects(p.id);
   const extra = subs.length ? ' with its ' + plural(subs.length, 'sub-project') : '';
-  if (!await confirmDlg('Archive project?', '"' + p.name + '"' + extra + ' will move to Archived. Its tasks no longer count in the totals or appear in Urgent. You can restore it any time.', 'Archive')) return;
+  if (!await confirmDlg('Archive project?', '"' + p.name + '"' + extra + ' will move to Archived. Its tasks no longer count in the totals or appear in Today. You can restore it any time.', 'Archive')) return;
   syncNotes();
   [p, ...subs].forEach(x => { x.archived = true; });
   if (ui.sel === p.id || subs.some(s => s.id === ui.sel)) ui.sel = 'urgent';
